@@ -1,0 +1,215 @@
+// Wires the pages together: routing, clicks, forms and reminders.
+import { CATEGORIES, EXAMPLE_PLAN } from './catalog.js';
+import { dateKey, dueNow, fromKey, isDone } from './schedule.js';
+import * as store from './store.js';
+import * as views from './views.js';
+
+const { state } = store;
+const $ = (selector) => document.querySelector(selector);
+const main = $('#main');
+const dialog = $('#dialog');
+const PAGES = { today: 'Today', plan: 'My plan', calendar: 'Calendar', settings: 'Settings' };
+
+const now = new Date();
+const ui = { open: {}, year: now.getFullYear(), month: now.getMonth(), selected: dateKey(now), snoozedUntil: 0 };
+let shownDay = ui.selected;
+const notified = new Set();
+
+const page = () => {
+  const name = location.hash.slice(1);
+  return Object.hasOwn(PAGES, name) ? name : 'today';
+};
+const notificationState = () => ('Notification' in window ? Notification.permission : 'unsupported');
+
+function render() {
+  const focused = document.activeElement?.id;
+  const current = page();
+  document.body.classList.toggle('new', !state.started);
+  document.title = state.started ? `${PAGES[current]} | BrainLove` : 'BrainLove';
+  $('#nav').innerHTML = state.started
+    ? Object.entries(PAGES).map(([id, name]) => `<a href="#${id}" ${id === current ? 'aria-current="page"' : ''}>${name}</a>`).join('')
+    : '';
+  main.innerHTML = (store.canSave ? '' : '<p class="notice">This browser is blocking storage, so your changes will be lost when you close the page.</p>')
+    + (state.started ? views[current](state, current === 'settings' ? notificationState() : ui) : views.welcome());
+  if (focused && focused !== 'main') document.getElementById(focused)?.focus({ preventScroll: true });
+  remind();
+}
+
+function commit() {
+  store.save();
+  render();
+}
+
+let stripHtml = '';
+function remind() {
+  const due = state.started && state.settings.reminders ? dueNow(state, new Date()) : [];
+  const html = Date.now() < ui.snoozedUntil ? '' : views.reminderStrip(due);
+  // Only touch the page when something changed, so screen readers don't repeat it.
+  if (html !== stripHtml) $('#reminder').innerHTML = stripHtml = html;
+
+  const fresh = due.filter((d) => !notified.has(d.key));
+  fresh.forEach((d) => notified.add(d.key));
+  if (fresh.length && document.hidden && notificationState() === 'granted') {
+    try {
+      new Notification('BrainLove', { body: fresh.map((d) => d.title).join('\n'), icon: 'img/mark.png' });
+    } catch { /* Android browsers only allow this from a service worker */ }
+  }
+}
+
+function tickClock() {
+  const key = dateKey(new Date());
+  if (key !== shownDay && !dialog.open) {
+    if (ui.selected === shownDay) ui.selected = key;
+    shownDay = key;
+    ui.open = {};
+    render();
+  } else remind();
+}
+
+function start(useExample) {
+  state.started = true;
+  if (useExample) EXAMPLE_PLAN.forEach(store.addItem);
+  store.save();
+  if (location.hash === (useExample ? '#today' : '#plan')) render();
+  else location.hash = useExample ? 'today' : 'plan';
+}
+
+function openDialog(html) {
+  dialog.innerHTML = html;
+  dialog.showModal();
+}
+
+const actions = {
+  'start-own': () => start(false),
+  'start-example': () => start(true),
+  'add-example': () => { EXAMPLE_PLAN.forEach(store.addItem); commit(); },
+  'edit-item': ({ id }) => openDialog(views.itemDialog(state.items.find((i) => i.id === id))),
+  'remove-item': ({ id }) => { store.removeItem(id); dialog.close(); commit(); },
+  'add-appointment': () => openDialog(views.appointmentDialog({ date: ui.selected })),
+  'edit-appointment': ({ id }) => openDialog(views.appointmentDialog(state.appointments.find((a) => a.id === id))),
+  'remove-appointment': ({ id }) => {
+    state.appointments = state.appointments.filter((a) => a.id !== id);
+    dialog.close();
+    commit();
+  },
+  'close-dialog': () => dialog.close(),
+  'select-day': ({ date }) => {
+    ui.selected = date;
+    showMonthOf(date);
+    render();
+  },
+  month: ({ step }) => {
+    const d = new Date(ui.year, ui.month + Number(step), 1);
+    ui.selected = dateKey(d);
+    showMonthOf(ui.selected);
+    render();
+  },
+  'month-today': () => { ui.selected = dateKey(new Date()); showMonthOf(ui.selected); render(); },
+  'allow-notifications': async () => { await Notification.requestPermission(); render(); },
+  'reminder-done': ({ id }) => {
+    const key = dateKey(new Date());
+    if (!isDone(state, key, id)) store.toggleDone(key, id);
+    commit();
+  },
+  'reminder-later': () => {
+    ui.snoozedUntil = Date.now() + 30 * 60000;
+    remind();
+  },
+  reset: () => {
+    if (!confirm('Delete your plan, appointments and history from this browser? This cannot be undone.')) return;
+    store.reset();
+    ui.open = {};
+    location.hash = 'today';
+    render();
+  },
+};
+
+function showMonthOf(key) {
+  const d = fromKey(key);
+  ui.year = d.getFullYear();
+  ui.month = d.getMonth();
+}
+
+const forms = {
+  custom(form, data) {
+    const title = data.get('title').trim();
+    if (!title) return;
+    store.addItem({ title, category: form.dataset.category, time: '09:00' });
+    commit();
+  },
+  email(form, data) {
+    state.settings.email = data.get('email').trim();
+    commit();
+    $('[data-form=email] button').textContent = 'Saved';
+  },
+  item(form, data) {
+    const item = state.items.find((i) => i.id === form.dataset.id);
+    const title = data.get('title').trim();
+    const days = data.getAll('days').map(Number);
+    const weekly = data.get('mode') === 'weekly';
+    if (!title) return 'Give it a name.';
+    if (!weekly && !days.length) return 'Choose at least one day.';
+    item.title = title;
+    if (weekly) {
+      item.times = Number(data.get('times'));
+      delete item.days;
+    } else {
+      item.days = days;
+      item.time = data.get('time');
+      delete item.times;
+    }
+    commit();
+  },
+  appointment(form, data) {
+    const entry = Object.fromEntries(['title', 'date', 'time', 'end', 'place'].map((k) => [k, data.get(k).trim()]));
+    if (!entry.title) return 'Give it a name.';
+    if (entry.end && entry.end <= entry.time) return 'The end time needs to be after the start time.';
+    const existing = state.appointments.find((a) => a.id === form.dataset.id);
+    if (existing) Object.assign(existing, entry);
+    else state.appointments.push({ id: store.newId(), ...entry });
+    ui.selected = entry.date;
+    showMonthOf(entry.date);
+    commit();
+  },
+};
+
+document.addEventListener('click', (e) => {
+  const button = e.target.closest('[data-action]');
+  if (button) actions[button.dataset.action]?.(button.dataset);
+});
+
+document.addEventListener('change', ({ target }) => {
+  const { tick, date, pick, setting } = target.dataset;
+  if (tick) store.toggleDone(date, tick);
+  else if (setting) state.settings[setting] = target.checked;
+  else if (pick) {
+    if (!target.checked) store.removeItem(pick);
+    else {
+      const category = CATEGORIES.find((c) => c.items.some(([id]) => id === pick));
+      const [id, title, time, times] = category.items.find(([itemId]) => itemId === pick);
+      store.addItem({ id, title, time, times, category: category.id });
+    }
+  } else return;
+  commit();
+});
+
+document.addEventListener('submit', (e) => {
+  const form = e.target;
+  if (!forms[form.dataset.form]) return;
+  e.preventDefault();
+  const problem = forms[form.dataset.form](form, new FormData(form));
+  if (problem) form.querySelector('.error').textContent = problem;
+  else if (dialog.contains(form)) dialog.close();
+});
+
+// Remember which groups are open. The toggle event doesn't bubble, so capture it.
+document.addEventListener('toggle', ({ target }) => {
+  if (target.isConnected && target.dataset?.open) ui.open[target.dataset.open] = target.open;
+}, true);
+
+$('.skip').addEventListener('click', (e) => { e.preventDefault(); main.focus(); });
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); main.focus({ preventScroll: true }); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tickClock(); });
+store.onOtherTabChange(() => { if (!dialog.open) render(); });
+setInterval(tickClock, 20000);
+render();

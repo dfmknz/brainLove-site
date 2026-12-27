@@ -1,0 +1,226 @@
+// Turns state into HTML. No event handling here.
+import { CATEGORIES, NEUROCHEMISTRY } from './catalog.js';
+import {
+  DAY_NAMES, appointmentsOn, dateKey, describe, fromKey, isDone, isWeekly, itemsOn, monthGrid, weekCount, weeklyItems,
+} from './schedule.js';
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const formatTime = (t) => fromKey('2000-01-01', t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const formatDay = (key) => fromKey(key).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+
+const PARTS = [
+  ['morning', 'Morning', '00:00', '12:00'],
+  ['afternoon', 'Afternoon', '12:00', '17:00'],
+  ['evening', 'Evening', '17:00', '24:00'],
+];
+export const currentPart = (now) => (now.getHours() < 12 ? 'morning' : now.getHours() < 17 ? 'afternoon' : 'evening');
+
+function tick(state, key, item, detail, scope) {
+  const future = key > dateKey(new Date());
+  return `<li><label class="tick">
+    <input type="checkbox" id="${scope}-${esc(item.id)}" data-tick="${esc(item.id)}" data-date="${key}"
+      ${isDone(state, key, item.id) ? 'checked' : ''} ${future ? 'disabled' : ''}>
+    <span class="tick-title">${esc(item.title)}</span><span class="detail">${esc(detail)}</span>
+  </label></li>`;
+}
+
+function weeklyList(state, key, scope) {
+  const items = weeklyItems(state, key);
+  if (!items.length) return '';
+  return `<ul class="ticks">${items.map((i) =>
+    tick(state, key, i, `${weekCount(state, key, i.id)} of ${i.times} this week`, scope)).join('')}</ul>`;
+}
+
+function appointmentList(list) {
+  return `<ul class="appointments">${list.map((a) => `<li>
+    <span class="appt-time">${formatTime(a.time)}${a.end ? ` – ${formatTime(a.end)}` : ''}</span>
+    <span class="appt-title">${esc(a.title)}${a.place ? `<span class="detail">${esc(a.place)}</span>` : ''}</span>
+    <button class="quiet" data-action="edit-appointment" data-id="${esc(a.id)}" aria-label="Edit ${esc(a.title)}">Edit</button>
+  </li>`).join('')}</ul>`;
+}
+
+export function welcome() {
+  return `<section class="welcome">
+    <img src="img/logo.png" alt="BrainLove logo: a head in profile holding a glowing heart, cradled by a hand" width="260" height="260">
+    <h1>A recovery plan that is yours</h1>
+    <p>Choose what helps you, then follow it one day at a time. Your plan stays on this device.</p>
+    <div class="actions">
+      <button class="primary" data-action="start-own">Build my own plan</button>
+      <button data-action="start-example">Start from the example plan</button>
+    </div>
+    <p class="detail">The example includes supplements, peptides and therapies. Confirm each one with your clinician and remove whatever doesn't apply to you.</p>
+  </section>`;
+}
+
+export function today(state, ui) {
+  const now = new Date();
+  const key = dateKey(now);
+  const items = itemsOn(state, key);
+  const appointments = appointmentsOn(state, key);
+  const weekly = weeklyList(state, key, 'week');
+  const done = items.filter((i) => isDone(state, key, i.id)).length;
+
+  if (!state.items.length && !appointments.length) {
+    return `<h1>${formatDay(key)}</h1><div class="empty"><p>Your plan is empty. Add a few things to see them here each day.</p>
+      <a class="button primary" href="#plan">Choose what to add</a></div>`;
+  }
+  const parts = PARTS.map(([id, name, from, to]) => {
+    const list = items.filter((i) => i.time >= from && i.time < to);
+    if (!list.length) return '';
+    const count = list.filter((i) => isDone(state, key, i.id)).length;
+    const open = ui.open[`part-${id}`] ?? id === currentPart(now);
+    return `<details class="group" data-open="part-${id}" ${open ? 'open' : ''}>
+      <summary><h2>${name}</h2><span class="detail">${count} of ${list.length} done</span></summary>
+      <ul class="ticks">${list.map((i) => tick(state, key, i, formatTime(i.time), 'today')).join('')}</ul>
+    </details>`;
+  }).join('');
+
+  return `<h1>${formatDay(key)}</h1>
+    <p class="lead">${items.length ? `${done} of ${items.length} done. ` : ''}Go at your own pace. Rest counts, too.</p>
+    ${appointments.length ? `<section><h2>Appointments</h2>${appointmentList(appointments)}</section>` : ''}
+    ${parts}
+    ${weekly ? `<section><h2>Any day this week</h2><p class="detail">Tick one when you do it today.</p>${weekly}</section>` : ''}`;
+}
+
+export function plan(state, ui) {
+  const mine = new Map(state.items.map((i) => [i.id, i]));
+  const sections = CATEGORIES.map((c) => {
+    const own = state.items.filter((i) => i.category === c.id);
+    const listed = new Set(c.items.map(([id]) => id));
+    const rows = [
+      ...c.items.map(([id, title]) => ({ id, title: mine.get(id)?.title ?? title, item: mine.get(id) })),
+      ...own.filter((i) => !listed.has(i.id)).map((i) => ({ id: i.id, title: i.title, item: i })),
+    ];
+    return `<details class="group" data-open="cat-${c.id}" ${ui.open[`cat-${c.id}`] ? 'open' : ''}>
+      <summary><h2>${c.name}</h2><span class="detail">${own.length ? `${own.length} in your plan` : 'None yet'}</span></summary>
+      <p class="why">${c.why}</p>
+      <ul class="picks">${rows.map(({ id, title, item }) => `<li>
+        <label class="tick"><input type="checkbox" id="pick-${esc(id)}" data-pick="${esc(id)}" ${item ? 'checked' : ''}>
+          <span class="tick-title">${esc(title)}</span>
+          ${item ? `<span class="detail">${esc(describe(item, formatTime))}</span>` : ''}</label>
+        ${item ? `<button class="quiet" data-action="edit-item" data-id="${esc(id)}" aria-label="Edit ${esc(title)}">Edit</button>` : ''}
+      </li>`).join('')}</ul>
+      <form class="inline" data-form="custom" data-category="${c.id}">
+        <label for="custom-${c.id}">${c.prompt}</label>
+        <div><input id="custom-${c.id}" name="title" maxlength="120" required autocomplete="off"><button>Add</button></div>
+      </form>
+    </details>`;
+  }).join('');
+
+  return `<h1>My plan</h1>
+    <p class="lead">Tick anything you want in your plan, or write your own. You can change when it happens with Edit.</p>
+    ${state.items.length ? '' : `<p><button data-action="add-example">Use the example plan</button></p>`}
+    ${sections}
+    <section class="chem"><h2>Why these habits help</h2>
+      <p>Healthy neuroplasticity is supported by balanced brain chemistry. Consistent daily habits help regulate it over time.</p>
+      <dl>${NEUROCHEMISTRY.map(([name, role, by]) => `<div><dt>${name}</dt><dd>${role}</dd><dd class="detail">Supported by: ${by.toLowerCase()}</dd></div>`).join('')}</dl>
+    </section>`;
+}
+
+export function calendar(state, ui) {
+  const todayKey = dateKey(new Date());
+  const { year, month, selected } = ui;
+  const title = new Date(year, month, 1).toLocaleDateString([], { month: 'long', year: 'numeric' });
+  const cells = monthGrid(year, month).map((d) => {
+    const key = dateKey(d);
+    const items = itemsOn(state, key);
+    const appts = appointmentsOn(state, key);
+    const done = items.filter((i) => isDone(state, key, i.id)).length;
+    const label = [formatDay(key), appts.length && `${appts.length} appointment${appts.length > 1 ? 's' : ''}`,
+      items.length && `${done} of ${items.length} done`].filter(Boolean).join(', ');
+    return `<button class="day${d.getMonth() === month ? '' : ' outside'}${key === todayKey ? ' today' : ''}" id="day-${key}"
+      data-action="select-day" data-date="${key}" aria-pressed="${key === selected}" aria-label="${esc(label)}">
+      <span class="num">${d.getDate()}</span>
+      ${appts.slice(0, 2).map((a) => `<span class="chip">${esc(a.title)}</span>`).join('')}
+      ${appts.length > 2 ? `<span class="more">+${appts.length - 2} more</span>` : ''}
+      ${items.length ? `<span class="count">${key > todayKey ? `${items.length} planned` : `${done}/${items.length}`}</span>` : ''}
+    </button>`;
+  }).join('');
+
+  const items = itemsOn(state, selected);
+  const appts = appointmentsOn(state, selected);
+  const weekly = weeklyList(state, selected, 'calweek');
+  return `<div class="cal-head"><h1>${title}</h1>
+      <div class="actions"><button id="prev" data-action="month" data-step="-1" aria-label="Previous month">‹</button>
+      <button id="this" data-action="month-today">Today</button>
+      <button id="next" data-action="month" data-step="1" aria-label="Next month">›</button></div></div>
+    <div class="cal">
+      <div class="month"><div class="weekdays" aria-hidden="true">${DAY_NAMES.map((d) => `<span>${d}</span>`).join('')}</div>
+        <div class="days">${cells}</div></div>
+      <section class="day-panel" aria-label="Selected day"><h2>${formatDay(selected)}</h2>
+        <button class="primary" data-action="add-appointment">Add appointment</button>
+        ${appts.length ? appointmentList(appts) : '<p class="detail">No appointments.</p>'}
+        ${items.length ? `<h3>Plan</h3><ul class="ticks">${items.map((i) => tick(state, selected, i, formatTime(i.time), 'cal')).join('')}</ul>` : ''}
+        ${weekly ? `<h3>Any day this week</h3>${weekly}` : ''}
+      </section>
+    </div>`;
+}
+
+export function settings(state, notificationState) {
+  const s = state.settings;
+  const browser = {
+    default: '<button data-action="allow-notifications">Allow browser notifications</button><p class="detail">Shows a reminder when BrainLove is open in another tab.</p>',
+    granted: '<p class="detail">Browser notifications are allowed. They appear while BrainLove is open in a tab.</p>',
+    denied: '<p class="detail">Browser notifications are blocked. You can allow them in your browser\'s site settings.</p>',
+    unsupported: '',
+  }[notificationState];
+  return `<h1>Settings</h1>
+    <section><h2>Reminders</h2>
+      <label class="tick"><input type="checkbox" id="set-reminders" data-setting="reminders" ${s.reminders ? 'checked' : ''}>
+        <span class="tick-title">Remind me on this site</span><span class="detail">For anything with a set time, and one hour before appointments.</span></label>
+      ${s.reminders ? browser : ''}
+    </section>
+    <section><h2>Email</h2>
+      <p class="notice">Email isn't connected yet, so nothing will be sent. Your choice is saved on this device for when it is.</p>
+      <label class="tick"><input type="checkbox" id="set-email-on" data-setting="emailReminders" ${s.emailReminders ? 'checked' : ''}>
+        <span class="tick-title">Email me my reminders</span></label>
+      ${s.emailReminders ? `<form class="inline" data-form="email"><label for="set-email">Email address</label>
+        <div><input id="set-email" type="email" name="email" value="${esc(s.email)}" autocomplete="email"><button>Save</button></div></form>` : ''}
+    </section>
+    <section><h2>Your data</h2>
+      <p>Your plan, appointments and history are saved only in this browser. Clearing your browser data deletes them.</p>
+      <button class="danger" data-action="reset">Delete everything and start over</button>
+    </section>`;
+}
+
+export function reminderStrip(due) {
+  if (!due.length) return '';
+  const [first, ...rest] = due;
+  const when = first.kind === 'appointment' ? `Appointment at ${formatTime(first.time)}` : formatTime(first.time);
+  return `<div class="strip"><p><strong>${esc(first.title)}</strong><span>${when}${rest.length ? `, and ${rest.length} more due` : ''}</span></p>
+    <div class="actions">${first.kind === 'item' ? `<button data-action="reminder-done" data-id="${esc(first.id)}">Done</button>` : ''}
+    <button data-action="reminder-later">Remind me in 30 minutes</button></div></div>`;
+}
+
+export function itemDialog(item) {
+  const weekly = isWeekly(item);
+  return `<form method="dialog" data-form="item" data-id="${esc(item.id)}">
+    <h2 id="dialog-title">Edit plan item</h2>
+    <label class="field">Name<input name="title" value="${esc(item.title)}" maxlength="120" required></label>
+    <fieldset><legend>How often</legend>
+      <label class="radio"><input type="radio" name="mode" value="days" ${weekly ? '' : 'checked'}> On set days, with a reminder</label>
+      <div class="mode-days"><div class="day-picks">${DAY_NAMES.map((d, i) => `<label><input type="checkbox" name="days" value="${i}"
+        ${weekly || item.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>
+        <label class="field">Time<input type="time" name="time" value="${esc(item.time)}" required></label></div>
+      <label class="radio"><input type="radio" name="mode" value="weekly" ${weekly ? 'checked' : ''}> A number of times a week, on any days</label>
+      <div class="mode-weekly"><label class="field">Times a week<input type="number" name="times" min="1" max="7" value="${item.times ?? 3}" required></label></div>
+    </fieldset>
+    <p class="error" role="alert"></p>
+    <div class="actions"><button class="primary" value="save">Save</button><button type="button" data-action="close-dialog">Cancel</button>
+      <button type="button" class="danger" data-action="remove-item" data-id="${esc(item.id)}">Remove from plan</button></div>
+  </form>`;
+}
+
+export function appointmentDialog(a) {
+  return `<form method="dialog" data-form="appointment" data-id="${esc(a.id ?? '')}">
+    <h2 id="dialog-title">${a.id ? 'Edit appointment' : 'Add appointment'}</h2>
+    <label class="field">What is it?<input name="title" value="${esc(a.title)}" maxlength="120" required></label>
+    <label class="field">Date<input type="date" name="date" value="${esc(a.date)}" required></label>
+    <div class="pair"><label class="field">Starts<input type="time" name="time" value="${esc(a.time ?? '09:00')}" required></label>
+    <label class="field">Ends (optional)<input type="time" name="end" value="${esc(a.end)}"></label></div>
+    <label class="field">Place or notes (optional)<input name="place" value="${esc(a.place)}" maxlength="200"></label>
+    <p class="error" role="alert"></p>
+    <div class="actions"><button class="primary" value="save">Save</button><button type="button" data-action="close-dialog">Cancel</button>
+      ${a.id ? `<button type="button" class="danger" data-action="remove-appointment" data-id="${esc(a.id)}">Delete</button>` : ''}</div>
+  </form>`;
+}
