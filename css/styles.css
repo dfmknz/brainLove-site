@@ -46,7 +46,7 @@ main { max-width: 1072px; margin: 0 auto; padding: 2rem 1rem 3rem; min-height: 6
 footer { max-width: 1072px; margin: 0 auto; padding: 1rem; border-top: 1px solid var(--line); color: var(--soft); font-size: .95rem; }
 
 .strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .7rem max(1rem, calc((100% - 1040px) / 2)); background: var(--gold-tint); border-bottom: 2px solid var(--gold); }
-.strip p { margin: 0; } .strip span { margin-left: .6rem; }
+.strip ul { display: flex; flex-wrap: wrap; gap: .2rem 1.5rem; }
 .notice { background: var(--gold-tint); padding: .7rem 1rem; border-radius: 8px; }
 
 .new .top { display: none; }
@@ -57,6 +57,14 @@ footer { max-width: 1072px; margin: 0 auto; padding: 1rem; border-top: 1px solid
 .welcome .actions { justify-content: center; margin: 1.5rem 0; }
 
 main > section { margin-top: 2rem; }
+.notice h3 { margin: 0; }
+select { font: inherit; min-height: 44px; padding: .4rem .7rem; color: inherit; background: var(--surface); border: 1px solid var(--soft); border-radius: 8px; }
+.repeat { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+main > .slot { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .8rem 1rem; margin-top: 1rem; }
+.slot-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.slot-head label { display: flex; align-items: center; gap: .6rem; } .slot-head input:not([type=checkbox], [type=radio]) { width: auto; }
+.slot li .tick-title { flex: 1; } .slot .detail { display: block; }
+.part-picks { display: flex; flex-wrap: wrap; gap: 0 1.2rem; margin-top: .6rem; }
 .group { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; margin-bottom: .8rem; padding: 0 1rem; }
 .group[open] { padding-bottom: .8rem; }
 summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; cursor: pointer; list-style: none; }
@@ -112,8 +120,8 @@ form:has([value=weekly]:checked) .mode-days, form:has([name=mode][value=days]:ch
 @media (max-width: 600px) {
   .appt-time { flex-basis: 100%; }
   h1 { font-size: 1.7rem; }
-  .top { justify-content: center; } nav { width: 100%; justify-content: space-between; } nav a { padding: .5rem .55rem; }
-  .strip span { display: block; margin: 0; }
+  .top { justify-content: center; } nav { width: 100%; justify-content: space-between; } nav { gap: 0; } nav a { padding: .6rem .35rem; font-size: 1rem; white-space: nowrap; }
   .day { min-height: 62px; } .days .count, .more { display: none; }
   .chip { height: .5rem; padding: 0; color: transparent; background: var(--gold); }
 }
+@media (max-width: 350px) { nav a { font-size: .9rem; padding-inline: .2rem; } }

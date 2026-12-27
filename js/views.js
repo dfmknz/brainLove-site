@@ -1,18 +1,13 @@
 // Turns state into HTML. No event handling here.
 import { CATEGORIES, NEUROCHEMISTRY } from './catalog.js';
 import {
-  DAY_NAMES, appointmentsOn, dateKey, describe, fromKey, isDone, isWeekly, itemsOn, monthGrid, weekCount, weeklyItems,
+  DAY_NAMES, PARTS, appointmentsOn, dateKey, describe, fromKey, isDone, isWeekly, itemsOn, monthGrid, partOf, weekCount, weeklyItems,
 } from './schedule.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const formatTime = (t) => fromKey('2000-01-01', t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const formatDay = (key) => fromKey(key).toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
 
-const PARTS = [
-  ['morning', 'Morning', '00:00', '12:00'],
-  ['afternoon', 'Afternoon', '12:00', '17:00'],
-  ['evening', 'Evening', '17:00', '24:00'],
-];
 export const currentPart = (now) => (now.getHours() < 12 ? 'morning' : now.getHours() < 17 ? 'afternoon' : 'evening');
 
 function tick(state, key, item, detail, scope) {
@@ -20,7 +15,7 @@ function tick(state, key, item, detail, scope) {
   return `<li><label class="tick">
     <input type="checkbox" id="${scope}-${esc(item.id)}" data-tick="${esc(item.id)}" data-date="${key}"
       ${isDone(state, key, item.id) ? 'checked' : ''} ${future ? 'disabled' : ''}>
-    <span class="tick-title">${esc(item.title)}</span><span class="detail">${esc(detail)}</span>
+    <span class="tick-title">${esc(item.title)}</span>${detail ? `<span class="detail">${esc(detail)}</span>` : ''}
   </label></li>`;
 }
 
@@ -64,14 +59,14 @@ export function today(state, ui) {
     return `<h1>${formatDay(key)}</h1><div class="empty"><p>Your plan is empty. Add a few things to see them here each day.</p>
       <a class="button primary" href="#plan">Choose what to add</a></div>`;
   }
-  const parts = PARTS.map(([id, name, from, to]) => {
-    const list = items.filter((i) => i.time >= from && i.time < to);
+  const parts = PARTS.map(([id, name]) => {
+    const list = items.filter((i) => partOf(i) === id);
     if (!list.length) return '';
     const count = list.filter((i) => isDone(state, key, i.id)).length;
     const open = ui.open[`part-${id}`] ?? id === currentPart(now);
     return `<details class="group" data-open="part-${id}" ${open ? 'open' : ''}>
       <summary><h2>${name}</h2><span class="detail">${count} of ${list.length} done</span></summary>
-      <ul class="ticks">${list.map((i) => tick(state, key, i, formatTime(i.time), 'today')).join('')}</ul>
+      <ul class="ticks">${list.map((i) => tick(state, key, i, i.time && formatTime(i.time), 'today')).join('')}</ul>
     </details>`;
   }).join('');
 
@@ -94,10 +89,11 @@ export function plan(state, ui) {
     return `<details class="group" data-open="cat-${c.id}" ${ui.open[`cat-${c.id}`] ? 'open' : ''}>
       <summary><h2>${c.name}</h2><span class="detail">${own.length ? `${own.length} in your plan` : 'None yet'}</span></summary>
       <p class="why">${c.why}</p>
+      ${c.note ? `<div class="notice"><h3>${c.note.title}</h3><p>${c.note.text}</p></div>` : ''}
       <ul class="picks">${rows.map(({ id, title, item }) => `<li>
         <label class="tick"><input type="checkbox" id="pick-${esc(id)}" data-pick="${esc(id)}" ${item ? 'checked' : ''}>
           <span class="tick-title">${esc(title)}</span>
-          ${item ? `<span class="detail">${esc(describe(item, formatTime))}</span>` : ''}</label>
+          ${item && describe(item, formatTime) ? `<span class="detail">${esc(describe(item, formatTime))}</span>` : ''}</label>
         ${item ? `<button class="quiet" data-action="edit-item" data-id="${esc(id)}" aria-label="Edit ${esc(title)}">Edit</button>` : ''}
       </li>`).join('')}</ul>
       <form class="inline" data-form="custom" data-category="${c.id}">
@@ -108,7 +104,7 @@ export function plan(state, ui) {
   }).join('');
 
   return `<h1>My plan</h1>
-    <p class="lead">Tick anything you want in your plan, or write your own. You can change when it happens with Edit.</p>
+    <p class="lead">Tick anything you want in your plan, or write your own. Use Edit to choose the days or the part of the day.</p>
     ${state.items.length ? '' : `<p><button data-action="add-example">Use the example plan</button></p>`}
     ${sections}
     <section class="chem"><h2>Why these habits help</h2>
@@ -150,10 +146,32 @@ export function calendar(state, ui) {
       <section class="day-panel" aria-label="Selected day"><h2>${formatDay(selected)}</h2>
         <button class="primary" data-action="add-appointment">Add appointment</button>
         ${appts.length ? appointmentList(appts) : '<p class="detail">No appointments.</p>'}
-        ${items.length ? `<h3>Plan</h3><ul class="ticks">${items.map((i) => tick(state, selected, i, formatTime(i.time), 'cal')).join('')}</ul>` : ''}
+        ${items.length ? `<h3>Plan</h3><ul class="ticks">${items.map((i) => tick(state, selected, i, i.time && formatTime(i.time), 'cal')).join('')}</ul>` : ''}
         ${weekly ? `<h3>Any day this week</h3>${weekly}` : ''}
       </section>
     </div>`;
+}
+
+export function reminders(state) {
+  const s = state.settings;
+  const sections = PARTS.map(([part, name]) => {
+    const list = state.items.filter((i) => !isWeekly(i) && partOf(i) === part);
+    return `<section class="slot"><div class="slot-head"><h2>${name}</h2>
+        <label>Remind me at <input type="time" id="time-${part}" data-reminder-time="${part}" value="${esc(s.reminderTimes[part])}" required></label></div>
+      ${list.length ? `<ul class="picks">${list.map((i) => `<li><span class="tick-title">${esc(i.title)}
+          ${describe(i, formatTime) ? `<span class="detail">${esc(describe(i, formatTime))}</span>` : ''}</span>
+        <button class="quiet" data-action="edit-item" data-id="${esc(i.id)}" aria-label="Edit ${esc(i.title)}">Edit</button></li>`).join('')}</ul>`
+        : '<p class="detail">Nothing here yet.</p>'}
+    </section>`;
+  }).join('');
+  return `<h1>Reminders</h1>
+    <p class="lead">You get one reminder for each part of the day, covering everything in it. Use Edit to move something to another part, or to give it its own time.</p>
+    ${s.reminders ? '' : '<p class="notice">Reminders are turned off. You can turn them on in <a href="#settings">Settings</a>.</p>'}
+    <label class="repeat">If something isn't ticked off, remind me again
+      <select id="repeat" data-repeat>${[[2, 'every 2 hours'], [3, 'every 3 hours'], [4, 'every 4 hours'], [0, 'never']].map(([v, t]) =>
+        `<option value="${v}" ${v === s.repeatHours ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <p class="detail">Reminders don't repeat from 10 PM on. Goals for any day of the week stay on the Today page and don't send reminders.</p>
+    ${sections}`;
 }
 
 export function settings(state, notificationState) {
@@ -167,8 +185,9 @@ export function settings(state, notificationState) {
   return `<h1>Settings</h1>
     <section><h2>Reminders</h2>
       <label class="tick"><input type="checkbox" id="set-reminders" data-setting="reminders" ${s.reminders ? 'checked' : ''}>
-        <span class="tick-title">Remind me on this site</span><span class="detail">For anything with a set time, and one hour before appointments.</span></label>
+        <span class="tick-title">Remind me on this site</span><span class="detail">For each part of the day, and one hour before appointments.</span></label>
       ${s.reminders ? browser : ''}
+      <p><a href="#reminders">Change reminder times</a></p>
     </section>
     <section><h2>Email</h2>
       <p class="notice">Email isn't connected yet, so nothing will be sent. Your choice is saved on this device for when it is.</p>
@@ -185,11 +204,12 @@ export function settings(state, notificationState) {
 
 export function reminderStrip(due) {
   if (!due.length) return '';
-  const [first, ...rest] = due;
-  const when = first.kind === 'appointment' ? `Appointment at ${formatTime(first.time)}` : formatTime(first.time);
-  return `<div class="strip"><p><strong>${esc(first.title)}</strong><span>${when}${rest.length ? `, and ${rest.length} more due` : ''}</span></p>
-    <div class="actions">${first.kind === 'item' ? `<button data-action="reminder-done" data-id="${esc(first.id)}">Done</button>` : ''}
-    <button data-action="reminder-later">Remind me in 30 minutes</button></div></div>`;
+  const line = (d) => (d.kind === 'part' ? `<strong>${d.title}:</strong> ${d.count} left`
+    : `<strong>${esc(d.title)}</strong> ${d.kind === 'appointment' ? 'starts' : ''} at ${formatTime(d.time)}`);
+  const more = due.length > 4 ? `<li>and ${due.length - 4} more</li>` : '';
+  return `<div class="strip"><ul>${due.slice(0, 4).map((d) => `<li>${line(d)}</li>`).join('')}${more}</ul>
+    <div class="actions"><button data-action="reminder-show">Show my list</button>
+    <button data-action="reminder-later">Not now</button></div></div>`;
 }
 
 export function itemDialog(item) {
@@ -198,10 +218,13 @@ export function itemDialog(item) {
     <h2 id="dialog-title">Edit plan item</h2>
     <label class="field">Name<input name="title" value="${esc(item.title)}" maxlength="120" required></label>
     <fieldset><legend>How often</legend>
-      <label class="radio"><input type="radio" name="mode" value="days" ${weekly ? '' : 'checked'}> On set days, with a reminder</label>
+      <label class="radio"><input type="radio" name="mode" value="days" ${weekly ? '' : 'checked'}> On set days</label>
       <div class="mode-days"><div class="day-picks">${DAY_NAMES.map((d, i) => `<label><input type="checkbox" name="days" value="${i}"
         ${weekly || item.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>
-        <label class="field">Time<input type="time" name="time" value="${esc(item.time)}" required></label></div>
+        <div class="part-picks" role="group" aria-label="Part of the day">${PARTS.map(([id, name]) => `<label class="radio"><input type="radio" name="part" value="${id}"
+          ${(partOf(item) ?? 'morning') === id ? 'checked' : ''}> ${name}</label>`).join('')}</div>
+        <label class="field">Exact time (optional)<input type="time" name="time" value="${esc(item.time)}"></label>
+        <p class="detail">With an exact time, it gets its own reminder. Without one, it's part of the reminder you chose above.</p></div>
       <label class="radio"><input type="radio" name="mode" value="weekly" ${weekly ? 'checked' : ''}> A number of times a week, on any days</label>
       <div class="mode-weekly"><label class="field">Times a week<input type="number" name="times" min="1" max="7" value="${item.times ?? 3}" required></label></div>
     </fieldset>

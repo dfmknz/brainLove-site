@@ -2,7 +2,8 @@
 
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 export const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const REMINDER_WINDOW_MIN = 120;
+export const PARTS = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening']];
+const QUIET_FROM = '22:00'; // No reminder starts or repeats after this.
 const APPOINTMENT_LEAD_MIN = 60;
 
 export function dateKey(d) {
@@ -30,7 +31,14 @@ export function monthGrid(year, month) {
   return Array.from({ length: cells }, (_, i) => new Date(year, month, 1 - lead + i));
 }
 
-const byTime = (a, b) => (a.time || '').localeCompare(b.time || '') || a.title.localeCompare(b.title);
+// Untimed items come first, in the order they were added.
+const byTime = (a, b) => (a.time || '').localeCompare(b.time || '');
+
+// An exact time is optional. When there is one, it decides the part of the day.
+export function partOf(item) {
+  if (!item.time) return item.part;
+  return item.time < '12:00' ? 'morning' : item.time < '17:00' ? 'afternoon' : 'evening';
+}
 
 export const isWeekly = (item) => Boolean(item.times);
 
@@ -56,33 +64,46 @@ export function weekCount(state, key, id) {
   return weekKeys(key).filter((k) => isDone(state, k, id)).length;
 }
 
+// Only says something when there is something to say: an everyday habit needs no label.
 export function describe(item, formatTime) {
-  let when;
-  if (isWeekly(item)) return item.times === 1 ? 'Once a week, any day' : `${item.times} times a week, any days`;
-  if (item.days.length === 7) when = 'Every day';
-  else when = item.days.map((d) => DAY_NAMES[d]).join(', ');
-  return `${when} at ${formatTime(item.time)}`;
+  if (isWeekly(item)) return item.times === 1 ? 'Once a week' : `${item.times} times a week`;
+  const days = item.days.length === 7 ? '' : item.days.map((d) => DAY_NAMES[d]).join(', ');
+  return [days, item.time && formatTime(item.time)].filter(Boolean).join(' at ');
 }
 
-// What deserves a reminder right now: plan items due in the last two hours and
-// not done, plus appointments starting within the hour. Newest first.
+// Reminders to show right now. Each part of the day has one reminder for everything
+// in it; items with an exact time get their own. Both come back every `repeatHours`
+// until ticked off. The key changes with each repeat, so a dismissed one can return.
 export function dueNow(state, now) {
-  const key = dateKey(now);
+  const today = dateKey(now);
+  const { reminderTimes, repeatHours } = state.settings;
   const minutesSince = (k, time) => (now - fromKey(k, time)) / 60000;
-  const items = itemsOn(state, key)
-    .filter((i) => !isDone(state, key, i.id))
-    .filter((i) => {
-      const m = minutesSince(key, i.time);
-      return m >= 0 && m < REMINDER_WINDOW_MIN;
-    })
-    .map((i) => ({ key: `${key}:${i.id}:${i.time}`, kind: 'item', id: i.id, title: i.title, time: i.time }))
-    .reverse();
+
+  function round(time) {
+    const since = minutesSince(today, time);
+    if (since < 0) return -1;
+    if (!repeatHours) return 0;
+    const step = repeatHours * 60;
+    const untilQuiet = (fromKey(today, QUIET_FROM) - fromKey(today, time)) / 60000;
+    return Math.max(0, Math.min(Math.floor(since / step), Math.ceil(untilQuiet / step) - 1));
+  }
+
   const appointments = state.appointments
     .filter((a) => {
       const m = minutesSince(a.date, a.time);
       return m >= -APPOINTMENT_LEAD_MIN && m <= 0;
     })
     .sort(byTime)
-    .map((a) => ({ key: `${a.date}:${a.id}:${a.time}`, kind: 'appointment', id: a.id, title: a.title, time: a.time }));
-  return [...appointments, ...items];
+    .map((a) => ({ key: `${a.date}:${a.id}:${a.time}`, kind: 'appointment', title: a.title, time: a.time }));
+
+  const left = itemsOn(state, today).filter((i) => !isDone(state, today, i.id));
+  const timed = left.filter((i) => i.time && round(i.time) >= 0)
+    .map((i) => ({ key: `${today}:${i.id}:${i.time}:${round(i.time)}`, kind: 'item', title: i.title, time: i.time, part: partOf(i) }));
+  const parts = PARTS.flatMap(([part, name]) => {
+    const count = left.filter((i) => !i.time && i.part === part).length;
+    const time = reminderTimes[part];
+    return count && round(time) >= 0
+      ? [{ key: `${today}:${part}:${time}:${round(time)}`, kind: 'part', title: name, count, part }] : [];
+  });
+  return [...appointments, ...timed, ...parts];
 }

@@ -1,6 +1,6 @@
 // Wires the pages together: routing, clicks, forms and reminders.
 import { CATEGORIES, EXAMPLE_PLAN } from './catalog.js';
-import { dateKey, dueNow, fromKey, isDone } from './schedule.js';
+import { dateKey, dueNow, fromKey } from './schedule.js';
 import * as store from './store.js';
 import * as views from './views.js';
 
@@ -8,10 +8,10 @@ const { state } = store;
 const $ = (selector) => document.querySelector(selector);
 const main = $('#main');
 const dialog = $('#dialog');
-const PAGES = { today: 'Today', plan: 'My plan', calendar: 'Calendar', settings: 'Settings' };
+const PAGES = { today: 'Today', plan: 'My plan', calendar: 'Calendar', reminders: 'Reminders', settings: 'Settings' };
 
 const now = new Date();
-const ui = { open: {}, year: now.getFullYear(), month: now.getMonth(), selected: dateKey(now), snoozedUntil: 0 };
+const ui = { open: {}, year: now.getFullYear(), month: now.getMonth(), selected: dateKey(now) };
 let shownDay = ui.selected;
 const notified = new Set();
 
@@ -40,10 +40,15 @@ function commit() {
   render();
 }
 
+function currentReminders() {
+  if (!state.started || !state.settings.reminders) return [];
+  return dueNow(state, new Date()).filter((d) => !state.dismissed.includes(d.key));
+}
+
 let stripHtml = '';
 function remind() {
-  const due = state.started && state.settings.reminders ? dueNow(state, new Date()) : [];
-  const html = Date.now() < ui.snoozedUntil ? '' : views.reminderStrip(due);
+  const due = currentReminders();
+  const html = views.reminderStrip(due);
   // Only touch the page when something changed, so screen readers don't repeat it.
   if (html !== stripHtml) $('#reminder').innerHTML = stripHtml = html;
 
@@ -51,7 +56,7 @@ function remind() {
   fresh.forEach((d) => notified.add(d.key));
   if (fresh.length && document.hidden && notificationState() === 'granted') {
     try {
-      new Notification('BrainLove', { body: fresh.map((d) => d.title).join('\n'), icon: 'img/mark.png' });
+      new Notification('BrainLove', { body: fresh.map((d) => (d.kind === 'part' ? `${d.title}: ${d.count} left` : d.title)).join('\n'), icon: 'img/mark.png' });
     } catch { /* Android browsers only allow this from a service worker */ }
   }
 }
@@ -106,14 +111,14 @@ const actions = {
   },
   'month-today': () => { ui.selected = dateKey(new Date()); showMonthOf(ui.selected); render(); },
   'allow-notifications': async () => { await Notification.requestPermission(); render(); },
-  'reminder-done': ({ id }) => {
-    const key = dateKey(new Date());
-    if (!isDone(state, key, id)) store.toggleDone(key, id);
-    commit();
+  'reminder-show': () => {
+    currentReminders().forEach((d) => { if (d.part) ui.open[`part-${d.part}`] = true; });
+    if (page() === 'today') render();
+    else location.hash = 'today';
   },
   'reminder-later': () => {
-    ui.snoozedUntil = Date.now() + 30 * 60000;
-    remind();
+    store.dismiss(currentReminders().map((d) => d.key));
+    commit();
   },
   reset: () => {
     if (!confirm('Delete your plan, appointments and history from this browser? This cannot be undone.')) return;
@@ -134,7 +139,7 @@ const forms = {
   custom(form, data) {
     const title = data.get('title').trim();
     if (!title) return;
-    store.addItem({ title, category: form.dataset.category, time: '09:00' });
+    store.addItem({ title, category: form.dataset.category, part: 'morning' });
     commit();
   },
   email(form, data) {
@@ -153,9 +158,12 @@ const forms = {
     if (weekly) {
       item.times = Number(data.get('times'));
       delete item.days;
+      delete item.time;
     } else {
       item.days = days;
-      item.time = data.get('time');
+      if (data.get('time')) item.time = data.get('time');
+      else delete item.time;
+      item.part = data.get('part');
       delete item.times;
     }
     commit();
@@ -179,15 +187,23 @@ document.addEventListener('click', (e) => {
 });
 
 document.addEventListener('change', ({ target }) => {
-  const { tick, date, pick, setting } = target.dataset;
+  const { tick, date, pick, setting, reminderTime } = target.dataset;
   if (tick) store.toggleDone(date, tick);
   else if (setting) state.settings[setting] = target.checked;
+  else if (reminderTime) {
+    if (!target.value) target.value = state.settings.reminderTimes[reminderTime];
+    state.settings.reminderTimes[reminderTime] = target.value;
+    // Don't redraw here: it would interrupt typing the rest of the time.
+    store.save();
+    remind();
+    return;
+  } else if ('repeat' in target.dataset) state.settings.repeatHours = Number(target.value);
   else if (pick) {
     if (!target.checked) store.removeItem(pick);
     else {
       const category = CATEGORIES.find((c) => c.items.some(([id]) => id === pick));
-      const [id, title, time, times] = category.items.find(([itemId]) => itemId === pick);
-      store.addItem({ id, title, time, times, category: category.id });
+      const [id, title, part, times] = category.items.find(([itemId]) => itemId === pick);
+      store.addItem({ id, title, part, times, category: category.id });
     }
   } else return;
   commit();
