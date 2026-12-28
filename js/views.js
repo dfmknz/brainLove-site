@@ -64,7 +64,7 @@ export function today(state, ui) {
     const list = items.filter((i) => partOf(i) === id);
     if (!list.length) return '';
     const count = list.filter((i) => isDone(state, key, i.id)).length;
-    const open = ui.open[`part-${id}`] ?? id === currentPart(now);
+    const open = ui.open[`part-${id}`] ?? (id === currentPart(now) || id === 'daily');
     return `<details class="group" data-open="part-${id}" ${open ? 'open' : ''}>
       <summary><h2>${name}</h2><span class="detail">${count} of ${list.length} done</span></summary>
       <ul class="ticks">${list.map((i) => tick(state, key, i, i.time && formatTime(i.time), 'today')).join('')}</ul>
@@ -217,7 +217,7 @@ export function reminders(state) {
   const goals = state.items.filter(isWeekly);
   const partName = Object.fromEntries(PARTS);
   return `<h1>Reminders</h1>
-    <p class="lead">You get one reminder for each part of the day, covering everything in it. Use Edit to move something to another part, or to give it its own time.</p>
+    <p class="lead">You get one reminder for each part of the day, and one evening check-in for your daily habits. Use Edit to move something to another group, or to give it its own time.</p>
     ${s.reminders ? '' : '<p class="notice">Reminders are turned off. You can turn them on in <a href="#settings">Settings</a>.</p>'}
     <label class="repeat">If something isn't ticked off, remind me again
       <select id="repeat" data-repeat>${[[2, 'every 2 hours'], [3, 'every 3 hours'], [4, 'every 4 hours'], [0, 'never']].map(([v, t]) =>
@@ -278,10 +278,10 @@ export function itemDialog(item) {
         <p class="detail">If this alternates with something else, choose days instead, so you aren't reminded of both on the same day.</p></div>
     </fieldset>
     <fieldset class="when"><legend>Reminder</legend>
-      <div class="part-picks">${PARTS.map(([id, name]) => `<label class="radio"><input type="radio" name="part" value="${id}"
+      <div class="part-picks">${PARTS.map(([id, name]) => `<label class="radio${id === 'daily' ? ' mode-days' : ''}"><input type="radio" name="part" value="${id}"
         ${(partOf(item) ?? 'morning') === id ? 'checked' : ''}> ${name}</label>`).join('')}</div>
       <div class="mode-days"><label class="field">Exact time (optional)<input type="time" name="time" value="${esc(item.time)}"></label>
-        <p class="detail">With an exact time, it gets its own reminder. Without one, it's part of the reminder you chose above.</p></div>
+        <p class="detail">Choose Daily habits for things you follow all day. With an exact time, something gets its own reminder. Without one, it's part of the reminder you chose above.</p></div>
     </fieldset>
     <p class="error" role="alert"></p>
     <div class="actions"><button class="primary" value="save">Save</button><button type="button" data-action="close-dialog">Cancel</button>

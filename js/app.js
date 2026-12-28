@@ -170,6 +170,7 @@ const forms = {
     if (weekly) {
       item.times = Number(data.get('times'));
       item.remind = data.has('remind');
+      if (item.part === 'daily') item.part = 'evening'; // Daily habits have set days.
       delete item.days;
       delete item.time;
     } else {

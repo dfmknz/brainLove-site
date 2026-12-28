@@ -2,7 +2,7 @@
 
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 export const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-export const PARTS = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening']];
+export const PARTS = [['morning', 'Morning'], ['afternoon', 'Afternoon'], ['evening', 'Evening'], ['daily', 'Daily habits']];
 const QUIET_FROM = '22:00'; // No reminder starts or repeats after this.
 const APPOINTMENT_LEAD_MIN = 60;
 

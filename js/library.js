@@ -220,7 +220,7 @@ export const TOPICS = {
     refs: ['30982472', '40713245', '34019084', '37732170'],
   },
   alcohol: {
-    category: 'nutrition', title: 'Avoiding alcohol', evidence: 'good',
+    category: 'nutrition', title: 'Limiting or avoiding alcohol', evidence: 'good',
     what: 'Not drinking, or drinking very little, while you recover and after.',
     brain: 'Alcohol slows thinking, balance and reaction time, disturbs sleep and can add to inflammation in the brain. An injured brain may feel these effects more strongly.',
     injury: 'Reviews describe alcohol use after brain injury as a key predictor of how rehabilitation goes and of further head injuries. One study found that the first six months may be the most important time for support, because many people drink less at first and then return to old habits.',
