@@ -26,6 +26,7 @@ function render() {
   const focused = document.activeElement?.id;
   const current = page();
   const welcome = !state.started && current !== 'learn'; // Learn pages can be read without a plan.
+  document.documentElement.dataset.theme = state.settings.theme;
   document.body.classList.toggle('new', welcome);
   document.title = welcome ? 'BrainLove' : `${PAGES[current]} | BrainLove`;
   $('#nav').innerHTML = state.started
@@ -217,7 +218,7 @@ document.addEventListener('click', (e) => {
 document.addEventListener('change', ({ target }) => {
   const { tick, date, pick, setting, reminderTime } = target.dataset;
   if (tick) store.toggleDone(date, tick);
-  else if (setting) state.settings[setting] = target.checked;
+  else if (setting) state.settings[setting] = target.type === 'radio' ? target.value : target.checked;
   else if (reminderTime) {
     if (!target.value) target.value = state.settings.reminderTimes[reminderTime];
     state.settings.reminderTimes[reminderTime] = target.value;

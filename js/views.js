@@ -277,7 +277,13 @@ export function settings(state, notificationState) {
     denied: '<p class="detail">Notifications are blocked. You can allow them in your browser\'s settings for this site.</p>',
     unsupported: '<p class="detail">This browser can\'t show notifications here. On an iPhone or iPad, use Share, then Add to Home Screen, and open BrainLove from there.</p>',
   }[notificationState];
+  const themes = [['auto', 'Match my device'], ['light', 'Light'], ['dark', 'Dark']];
   return `<h1>Settings</h1>
+    <section><h2 id="appearance">Appearance</h2>
+      <div class="part-picks" role="radiogroup" aria-labelledby="appearance">${themes.map(([id, name]) => `<label class="radio"><input type="radio" name="theme" id="theme-${id}"
+        data-setting="theme" value="${id}" ${s.theme === id ? 'checked' : ''}> ${name}</label>`).join('')}</div>
+      <p class="detail">Dark can be easier on the eyes if bright light bothers you.</p>
+    </section>
     <section><h2>Reminders</h2>
       <label class="tick"><input type="checkbox" id="set-reminders" data-setting="reminders" ${s.reminders ? 'checked' : ''}>
         <span class="tick-title">Remind me on this site</span><span class="detail">For each part of the day, and one hour before appointments.</span></label>

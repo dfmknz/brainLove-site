@@ -6,12 +6,19 @@
   --page: #f5f2f7; --surface: #fdfcfe; --ink: #2a1a3a; --soft: #64566f; --line: #d9d0e0;
   --violet: #55208a; --on-violet: #fff; --tint: #e9dff2; --gold: #e0a81c; --gold-tint: #fbf0d0; --danger: #9b2335;
 }
+/* Dark colors are listed twice: once for the device setting, once for the choice in Settings. Keep them the same. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  [data-theme=auto] {
     --page: #18121e; --surface: #221a2a; --ink: #ebe4f0; --soft: #b3a6be; --line: #44364f;
     --violet: #c7a2ea; --on-violet: #24103a; --tint: #38274a; --gold: #d9a52a; --gold-tint: #3a2e12; --danger: #f0919e;
   }
 }
+[data-theme=dark] {
+  --page: #18121e; --surface: #221a2a; --ink: #ebe4f0; --soft: #b3a6be; --line: #44364f;
+  --violet: #c7a2ea; --on-violet: #24103a; --tint: #38274a; --gold: #d9a52a; --gold-tint: #3a2e12; --danger: #f0919e;
+}
+[data-theme=light] { color-scheme: light; }
+[data-theme=dark] { color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 1.125rem/1.5 Atkinson, system-ui, sans-serif; }
 h1, h2, h3 { line-height: 1.2; margin: 0; text-wrap: balance; }
@@ -142,7 +149,7 @@ dialog .group { margin: 1rem 0; } summary h3 { margin: 0; }
 /* The Calendar page prints as one month, like the paper planner. */
 @media print {
   @page { size: landscape; margin: 1cm; }
-  :root { --page: #fff; --surface: #fff; --ink: #000; --soft: #444; --line: #999; --gold-tint: #fff; --tint: #fff; }
+  :root, [data-theme] { color-scheme: light; --page: #fff; --surface: #fff; --ink: #000; --soft: #444; --line: #999; --gold-tint: #fff; --tint: #fff; }
   .top, #reminder, footer, .skip, .actions, .day-panel, dialog { display: none; }
   main { padding: 0; max-width: none; }
   .cal { display: block; }
