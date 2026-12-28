@@ -146,8 +146,10 @@ function topicPage(id) {
     <h1>${esc(t.title)}</h1>
     <p class="evidence"><strong>${e.label}.</strong> ${e.meaning}</p>
     ${part('What it is', t.what)}
-    ${part('How it may affect the brain', t.brain)}
-    ${part('What studies found after brain injury', t.injury)}
+    ${part('How it works', t.works)}
+    ${part('What it does in the body', t.body)}
+    ${part(t.works ? 'How it could help the brain' : 'How it may affect the brain', t.brain)}
+    ${part(t.works ? 'What research has found so far' : 'What studies found after brain injury', t.injury)}
     ${part('Before you try it', t.care)}
     <h2>Read the research</h2>
     <ul class="refs">${t.refs.map((pmid) => {
