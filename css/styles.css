@@ -4,18 +4,18 @@
 /* Colors come from the logo: violet head, gold rays. Kept soft for light-sensitive eyes. */
 :root {
   --page: #f5f2f7; --surface: #fdfcfe; --ink: #2a1a3a; --soft: #64566f; --line: #d9d0e0;
-  --violet: #55208a; --on-violet: #fff; --tint: #e9dff2; --gold: #e0a81c; --gold-tint: #fbf0d0; --danger: #9b2335;
+  --violet: #55208a; --on-violet: #fff; --tint: #e9dff2; --gold: #e0a81c; --gold-tint: #fbf0d0; --danger: #9b2335; --logo-border: #000;
 }
 /* Dark colors are listed twice: once for the device setting, once for the choice in Settings. Keep them the same. */
 @media (prefers-color-scheme: dark) {
   [data-theme=auto] {
     --page: #18121e; --surface: #221a2a; --ink: #ebe4f0; --soft: #b3a6be; --line: #44364f;
-    --violet: #c7a2ea; --on-violet: #24103a; --tint: #38274a; --gold: #d9a52a; --gold-tint: #3a2e12; --danger: #f0919e;
+    --violet: #c7a2ea; --on-violet: #24103a; --tint: #38274a; --gold: #d9a52a; --gold-tint: #3a2e12; --danger: #f0919e; --logo-border: transparent;
   }
 }
 [data-theme=dark] {
   --page: #18121e; --surface: #221a2a; --ink: #ebe4f0; --soft: #b3a6be; --line: #44364f;
-  --violet: #c7a2ea; --on-violet: #24103a; --tint: #38274a; --gold: #d9a52a; --gold-tint: #3a2e12; --danger: #f0919e;
+  --violet: #c7a2ea; --on-violet: #24103a; --tint: #38274a; --gold: #d9a52a; --gold-tint: #3a2e12; --danger: #f0919e; --logo-border: transparent;
 }
 [data-theme=light] { color-scheme: light; }
 [data-theme=dark] { color-scheme: dark; }
@@ -44,6 +44,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--violet); width: 1.
 
 .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1.5rem; padding: .7rem max(1rem, calc((100% - 1040px) / 2)); background: var(--surface); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: .6rem; font-weight: 700; font-size: 1.25rem; text-decoration: none; color: var(--ink); }
+/* The logo has a black border in light mode only. A shadow draws it without changing the logo's size. */
+.brand img, .welcome img { box-shadow: 0 0 0 2px var(--logo-border); }
 .brand img { border-radius: 10px; }
 nav { display: flex; gap: .25rem; }
 nav a { padding: .5rem .8rem; min-height: 44px; border-radius: 8px; text-decoration: none; color: var(--ink); }
