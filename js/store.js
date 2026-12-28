@@ -17,8 +17,6 @@ const fresh = () => ({
     reminders: true,
     reminderTimes: { morning: '08:00', afternoon: '13:00', evening: '18:00' },
     repeatHours: 3,
-    emailReminders: true,
-    email: '',
   },
 });
 
@@ -47,7 +45,9 @@ function load() {
     if (!raw) return fresh();
     const saved = upgrade(JSON.parse(raw));
     const base = fresh();
-    return { ...base, ...saved, settings: { ...base.settings, ...saved.settings } };
+    // The website no longer offers email, so don't keep an address someone saved earlier.
+    const { email, emailReminders, ...settings } = saved.settings ?? {};
+    return { ...base, ...saved, settings: { ...base.settings, ...settings } };
   } catch {
     // Keep unreadable data aside instead of overwriting it.
     try { if (raw) localStorage.setItem(`${KEY}.unreadable`, raw); } catch { /* storage is blocked */ }

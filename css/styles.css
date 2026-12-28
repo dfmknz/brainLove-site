@@ -57,6 +57,13 @@ footer { max-width: 1072px; margin: 0 auto; padding: 1rem; border-top: 1px solid
 .welcome .actions { justify-content: center; margin: 1.5rem 0; }
 
 main > section { margin-top: 2rem; }
+.topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 0 2rem; }
+.topic { display: block; padding: .6rem 0; min-height: 48px; border-bottom: 1px solid var(--line); text-decoration: none; }
+.topic:hover .tick-title { text-decoration: underline; } .topic .detail { display: block; }
+.reading { max-width: 42rem; } .reading h2 { margin-top: 1.8rem; }
+.evidence { background: var(--tint); padding: .7rem 1rem; border-radius: 8px; margin: 1rem 0; }
+.refs li { padding: .6rem 0; border-bottom: 1px solid var(--line); } .refs .detail { display: block; }
+.group dl { margin: 0; } .group dd { margin-bottom: .8rem; }
 .notice h3 { margin: 0; }
 select { font: inherit; min-height: 44px; padding: .4rem .7rem; color: inherit; background: var(--surface); border: 1px solid var(--soft); border-radius: 8px; }
 .repeat { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
@@ -120,8 +127,7 @@ form:has([value=weekly]:checked) .mode-days, form:has([name=mode][value=days]:ch
 @media (max-width: 600px) {
   .appt-time { flex-basis: 100%; }
   h1 { font-size: 1.7rem; }
-  .top { justify-content: center; } nav { width: 100%; justify-content: space-between; } nav { gap: 0; } nav a { padding: .6rem .35rem; font-size: 1rem; white-space: nowrap; }
+  .top { justify-content: center; } nav { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; } nav { gap: 0; } nav a { padding: .6rem .35rem; font-size: 1rem; white-space: nowrap; }
   .day { min-height: 62px; } .days .count, .more { display: none; }
   .chip { height: .5rem; padding: 0; color: transparent; background: var(--gold); }
 }
-@media (max-width: 350px) { nav a { font-size: .9rem; padding-inline: .2rem; } }

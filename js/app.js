@@ -8,7 +8,7 @@ const { state } = store;
 const $ = (selector) => document.querySelector(selector);
 const main = $('#main');
 const dialog = $('#dialog');
-const PAGES = { today: 'Today', plan: 'My plan', calendar: 'Calendar', reminders: 'Reminders', settings: 'Settings' };
+const PAGES = { today: 'Today', plan: 'My plan', calendar: 'Calendar', learn: 'Learn', reminders: 'Reminders', settings: 'Settings' };
 
 const now = new Date();
 const ui = { open: {}, year: now.getFullYear(), month: now.getMonth(), selected: dateKey(now) };
@@ -16,7 +16,7 @@ let shownDay = ui.selected;
 const notified = new Set();
 
 const page = () => {
-  const name = location.hash.slice(1);
+  const [name] = location.hash.slice(1).split('/');
   return Object.hasOwn(PAGES, name) ? name : 'today';
 };
 const notificationState = () => ('Notification' in window ? Notification.permission : 'unsupported');
@@ -24,13 +24,16 @@ const notificationState = () => ('Notification' in window ? Notification.permiss
 function render() {
   const focused = document.activeElement?.id;
   const current = page();
-  document.body.classList.toggle('new', !state.started);
-  document.title = state.started ? `${PAGES[current]} | BrainLove` : 'BrainLove';
+  const welcome = !state.started && current !== 'learn'; // Learn pages can be read without a plan.
+  document.body.classList.toggle('new', welcome);
+  document.title = welcome ? 'BrainLove' : `${PAGES[current]} | BrainLove`;
   $('#nav').innerHTML = state.started
     ? Object.entries(PAGES).map(([id, name]) => `<a href="#${id}" ${id === current ? 'aria-current="page"' : ''}>${name}</a>`).join('')
     : '';
   main.innerHTML = (store.canSave ? '' : '<p class="notice">This browser is blocking storage, so your changes will be lost when you close the page.</p>')
-    + (state.started ? views[current](state, current === 'settings' ? notificationState() : ui) : views.welcome());
+    + (welcome ? views.welcome() : views[current](state, current === 'settings' ? notificationState() : ui, location.hash.split('/')[1]));
+  const heading = current === 'learn' && main.querySelector('h1')?.textContent;
+  if (heading) document.title = `${heading} | BrainLove`;
   if (focused && focused !== 'main') document.getElementById(focused)?.focus({ preventScroll: true });
   remind();
 }
@@ -38,6 +41,14 @@ function render() {
 function commit() {
   store.save();
   render();
+}
+
+async function notify(title, body) {
+  if (notificationState() !== 'granted') return;
+  const options = { body, icon: 'img/mark.png', tag: 'brainlove-reminder', renotify: true };
+  const worker = await navigator.serviceWorker?.getRegistration();
+  if (worker?.active) await worker.showNotification(title, options);
+  else new Notification(title, options);
 }
 
 function currentReminders() {
@@ -54,10 +65,8 @@ function remind() {
 
   const fresh = due.filter((d) => !notified.has(d.key));
   fresh.forEach((d) => notified.add(d.key));
-  if (fresh.length && document.hidden && notificationState() === 'granted') {
-    try {
-      new Notification('BrainLove', { body: fresh.map((d) => (d.kind === 'part' ? `${d.title}: ${d.count} left` : d.title)).join('\n'), icon: 'img/mark.png' });
-    } catch { /* Android browsers only allow this from a service worker */ }
+  if (fresh.length && document.hidden) {
+    notify('Time for your plan', fresh.map((d) => (d.kind === 'part' ? `${d.title}: ${d.count} left` : d.title)).join('\n'));
   }
 }
 
@@ -110,7 +119,11 @@ const actions = {
     render();
   },
   'month-today': () => { ui.selected = dateKey(new Date()); showMonthOf(ui.selected); render(); },
-  'allow-notifications': async () => { await Notification.requestPermission(); render(); },
+  'allow-notifications': async () => {
+    if (await Notification.requestPermission() === 'granted') notify('Notifications are on', 'This is how your reminders will look.');
+    render();
+  },
+  'test-notification': () => notify('BrainLove', 'This is how your reminders will look.'),
   'reminder-show': () => {
     currentReminders().forEach((d) => { if (d.part) ui.open[`part-${d.part}`] = true; });
     if (page() === 'today') render();
@@ -144,11 +157,6 @@ const forms = {
     commit();
     // It's saved as a daily morning item already; this lets them choose their own schedule.
     actions['edit-item']({ id });
-  },
-  email(form, data) {
-    state.settings.email = data.get('email').trim();
-    commit();
-    $('[data-form=email] button').textContent = 'Saved';
   },
   item(form, data) {
     const item = state.items.find((i) => i.id === form.dataset.id);
@@ -235,5 +243,7 @@ $('.skip').addEventListener('click', (e) => { e.preventDefault(); main.focus(); 
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); main.focus({ preventScroll: true }); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tickClock(); });
 store.onOtherTabChange(() => { if (!dialog.open) render(); });
+navigator.serviceWorker?.register('sw.js').catch(() => { /* reminders still show on the page */ });
+navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data === 'show-reminders') actions['reminder-show'](); });
 setInterval(tickClock, 20000);
 render();

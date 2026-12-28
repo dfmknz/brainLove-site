@@ -1,5 +1,6 @@
 // Turns state into HTML. No event handling here.
 import { CATEGORIES, NEUROCHEMISTRY } from './catalog.js';
+import { EVIDENCE, ITEM_TOPICS, REFERENCES, TOPICS } from './library.js';
 import {
   DAY_NAMES, PARTS, appointmentsOn, dateKey, describe, fromKey, isDone, isWeekly, itemsOn, monthGrid, partOf, weekCount, weeklyItems,
 } from './schedule.js';
@@ -94,6 +95,7 @@ export function plan(state, ui) {
         <label class="tick"><input type="checkbox" id="pick-${esc(id)}" data-pick="${esc(id)}" ${item ? 'checked' : ''}>
           <span class="tick-title">${esc(title)}</span>
           ${item && describe(item, formatTime) ? `<span class="detail">${esc(describe(item, formatTime))}</span>` : ''}</label>
+        ${ITEM_TOPICS[id] ? `<a class="button quiet" href="${learnLink(id)}" aria-label="Why it matters: ${esc(title)}">Why?</a>` : ''}
         ${item ? `<button class="quiet" data-action="edit-item" data-id="${esc(id)}" aria-label="Edit ${esc(title)}">Edit</button>` : ''}
       </li>`).join('')}</ul>
       <form class="inline" data-form="custom" data-category="${c.id}">
@@ -104,13 +106,57 @@ export function plan(state, ui) {
   }).join('');
 
   return `<h1>My plan</h1>
-    <p class="lead">Tick anything you want in your plan, or write your own. Use Edit to set your own schedule.</p>
+    <p class="lead">Tick anything you want in your plan, or write your own. Use Edit to set your own schedule, and Why? to read how something may help your brain.</p>
     ${state.items.length ? '' : `<p><button data-action="add-example">Use the example plan</button></p>`}
     ${sections}
     <section class="chem"><h2>Why these habits help</h2>
       <p>Healthy neuroplasticity is supported by balanced brain chemistry. Consistent daily habits help regulate it over time.</p>
       <dl>${NEUROCHEMISTRY.map(([name, role, by]) => `<div><dt>${name}</dt><dd>${role}</dd><dd class="detail">Supported by: ${by.toLowerCase()}</dd></div>`).join('')}</dl>
     </section>`;
+}
+
+// Combined items, such as a peptide stack, open a short list of their parts.
+const learnLink = (itemId) => `#learn/${ITEM_TOPICS[itemId].join('+')}`;
+const topicLink = (id) => `<li><a class="topic" href="#learn/${id}"><span class="tick-title">${esc(TOPICS[id].title)}</span>
+  <span class="detail">${EVIDENCE[TOPICS[id].evidence].label}</span></a></li>`;
+
+export function learn(state, ui, path) {
+  const ids = (path ?? '').split('+').filter((id) => Object.hasOwn(TOPICS, id));
+  if (ids.length === 1) return topicPage(ids[0]);
+  if (ids.length) {
+    return `<p><a href="#learn">All topics</a></p><h1>What's in this one</h1><p class="lead">This combines several things. Each has its own page.</p>
+      <ul class="topics">${ids.map(topicLink).join('')}</ul>`;
+  }
+  const groups = CATEGORIES.map((c) => {
+    const list = Object.keys(TOPICS).filter((id) => TOPICS[id].category === c.id);
+    return list.length ? `<section><h2>${c.name}</h2><ul class="topics">${list.map(topicLink).join('')}</ul></section>` : '';
+  }).join('');
+  return `<h1>Learn</h1>
+    <p class="lead">One page on each recommendation: how it may affect the brain, what studies found after brain injury, and links to the research.</p>
+    <details class="group" data-open="evidence" ${ui.open.evidence ? 'open' : ''}><summary><h2>How to read the evidence labels</h2></summary>
+      <dl>${Object.values(EVIDENCE).map((e) => `<dt>${e.label}</dt><dd>${e.meaning}</dd>`).join('')}</dl></details>
+    ${groups}`;
+}
+
+function topicPage(id) {
+  const t = TOPICS[id];
+  const e = EVIDENCE[t.evidence];
+  const part = (title, text) => (text ? `<h2>${title}</h2><p>${esc(text)}</p>` : '');
+  return `<article class="reading"><p><a href="#learn">All topics</a></p>
+    <h1>${esc(t.title)}</h1>
+    <p class="evidence"><strong>${e.label}.</strong> ${e.meaning}</p>
+    ${part('What it is', t.what)}
+    ${part('How it may affect the brain', t.brain)}
+    ${part('What studies found after brain injury', t.injury)}
+    ${part('Before you try it', t.care)}
+    <h2>Read the research</h2>
+    <ul class="refs">${t.refs.map((pmid) => {
+      const [author, year, journal, title] = REFERENCES[pmid];
+      return `<li><a href="https://pubmed.ncbi.nlm.nih.gov/${pmid}/" target="_blank" rel="noopener">${esc(title)}</a>
+        <span class="detail">${esc(author)} and others, ${esc(journal)}, ${esc(year)}</span></li>`;
+    }).join('')}</ul>
+    <p class="detail">Links open PubMed, the US National Library of Medicine's research database, in a new tab. This page is a summary for learning. It is not medical advice.</p>
+  </article>`;
 }
 
 export function calendar(state, ui) {
@@ -184,24 +230,17 @@ export function reminders(state) {
 export function settings(state, notificationState) {
   const s = state.settings;
   const browser = {
-    default: '<button data-action="allow-notifications">Allow browser notifications</button><p class="detail">Shows a reminder when BrainLove is open in another tab.</p>',
-    granted: '<p class="detail">Browser notifications are allowed. They appear while BrainLove is open in a tab.</p>',
-    denied: '<p class="detail">Browser notifications are blocked. You can allow them in your browser\'s site settings.</p>',
-    unsupported: '',
+    default: '<button data-action="allow-notifications">Turn on notifications</button><p class="detail">Reminders pop up on your screen, even while you use another tab or app.</p>',
+    granted: '<button data-action="test-notification">Send a test notification</button><p class="detail">Notifications are on.</p>',
+    denied: '<p class="detail">Notifications are blocked. You can allow them in your browser\'s settings for this site.</p>',
+    unsupported: '<p class="detail">This browser can\'t show notifications here. On an iPhone or iPad, use Share, then Add to Home Screen, and open BrainLove from there.</p>',
   }[notificationState];
   return `<h1>Settings</h1>
     <section><h2>Reminders</h2>
       <label class="tick"><input type="checkbox" id="set-reminders" data-setting="reminders" ${s.reminders ? 'checked' : ''}>
         <span class="tick-title">Remind me on this site</span><span class="detail">For each part of the day, and one hour before appointments.</span></label>
-      ${s.reminders ? browser : ''}
+      ${s.reminders ? `${browser}<p class="detail">Keep BrainLove open in a tab. Reminders can\'t reach you once it is closed.</p>` : ''}
       <p><a href="#reminders">Change reminder times</a></p>
-    </section>
-    <section><h2>Email</h2>
-      <p class="notice">Email isn't connected yet, so nothing will be sent. Your choice is saved on this device for when it is.</p>
-      <label class="tick"><input type="checkbox" id="set-email-on" data-setting="emailReminders" ${s.emailReminders ? 'checked' : ''}>
-        <span class="tick-title">Email me my reminders</span></label>
-      ${s.emailReminders ? `<form class="inline" data-form="email"><label for="set-email">Email address</label>
-        <div><input id="set-email" type="email" name="email" value="${esc(s.email)}" autocomplete="email"><button>Save</button></div></form>` : ''}
     </section>
     <section><h2>Your data</h2>
       <p>Your plan, appointments and history are saved only in this browser. Clearing your browser data deletes them.</p>
