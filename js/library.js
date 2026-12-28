@@ -11,6 +11,17 @@ export const EVIDENCE = {
 };
 
 export const TOPICS = {
+  // Common symptoms. These are not plan items, so they link to the pages that may help.
+  headaches: {
+    category: 'symptoms', title: 'Headaches and migraine',
+    what: 'Headache is one of the most common problems after a brain injury. It can feel like migraine, with throbbing pain, nausea, and trouble with light, sound or activity. It can also feel like a tight band of tension. In a study that followed people for five years after a moderate to severe injury, at least a third had new or worse headaches at every check, and more than half of the headaches that could be classified matched migraine.',
+    brain: 'Several things seem to be involved: inflammation, changes in how the brain uses energy, pain nerves in the head that stay switched on, and a weaker ability to turn pain down. One pain signal, called CGRP, plays a part in both migraine and headache after injury. In a study of 30 people with lasting headaches after injury, a dose of CGRP set off a migraine-like headache in 70%, compared with 20% after placebo.',
+    injury: 'Few treatments have been well tested, so doctors usually treat the type of headache it most resembles. In a trial of 193 veterans who also had PTSD symptoms, a talking therapy designed for headache reduced how much headaches disrupted their lives. An earlier trial of group therapy found no effect on the headaches. In an emergency department trial, an anti-nausea medicine given by vein with an antihistamine eased new headaches better than placebo. For migraine in general, CoQ10, magnesium and riboflavin (vitamin B2) have some support, but they have not been proven for headache after brain injury.',
+    care: 'Get emergency care for a sudden, severe headache, or one that keeps getting worse, especially after a new hit to the head. Do the same for headache with repeated vomiting, a seizure, fainting, confusion, weakness, trouble speaking, or fever with a stiff neck. Otherwise, see a clinician if headaches keep coming back. Tell them how often you take pain medicine, because using it too often can cause more headaches. A diary of headaches, sleep, meals and activity can help you both find triggers.',
+    related: ['coq10', 'magnesium', 'ss-31', 'sleep', 'physical', 'counseling'],
+    refs: ['27927072', '38568491', '31527806', '32959458', '35759281', '25441170', '33762421', '41370085', '33402403', '29131326', '28485121'],
+  },
+
   // Stress regulation
   mindfulness: {
     category: 'stress', title: 'Mindfulness and meditation', evidence: 'some',
@@ -411,12 +422,13 @@ export const TOPICS = {
     refs: ['23372680', '37596428', '25957927'],
   },
   coq10: {
-    category: 'supplements', title: 'CoQ10', evidence: 'early',
+    category: 'supplements', title: 'CoQ10', evidence: 'people',
     what: 'Coenzyme Q10 is a compound your cells use to make energy. It is found in meat and fish and sold as a supplement. Ubiquinol is one form of it.',
-    brain: 'It supports mitochondria, the energy makers in cells, and acts as an antioxidant. Both are strained after a brain injury.',
-    injury: 'In rats, CoQ10 lowered signs of brain cell damage after injury. A 2025 overview sets out why it might help people, but we found no completed human trials that show it does.',
+    brain: 'It supports mitochondria, the energy makers in cells, and acts as an antioxidant. Both are strained after a brain injury. Trouble making energy is also linked to migraine.',
+    injury: 'In rats, CoQ10 lowered signs of brain cell damage after injury. A 2025 overview sets out why it might help people, but we found no completed human trials that show it does. There is better evidence for migraine. A 2021 review of six studies with 371 people found that CoQ10 made migraines less frequent and slightly shorter, but not clearly less severe. Those studies were not in people with headaches from a brain injury.',
     care: 'It is usually well tolerated. It can make warfarin less effective and may lower blood pressure, so tell your clinician if you take medicine for either.',
-    refs: ['40507939', '21801363'],
+    related: ['headaches'],
+    refs: ['40507939', '21801363', '33402403', '15728298', '35478208'],
   },
   aspirin: {
     category: 'supplements', title: 'Baby aspirin', evidence: 'people',
@@ -436,6 +448,7 @@ export const TOPICS = {
     brain: 'The brain needs a steady supply of energy to send signals, repair itself and form new connections. A brain injury raises that need while damaging the mitochondria that meet it. Cardiolipin itself is damaged, which can push brain cells to die. Protecting it could leave cells with more energy and less ongoing harm. In mice, SS-31 reached the brain. Headaches are another possible link. They are common after a brain injury and often feel like migraine, and mitochondria that work poorly may be part of what causes migraine.',
     injury: 'In mice, SS-31 given 30 minutes after a brain injury restored mitochondrial function and reduced swelling, cell death and disability. In rats with high blood pressure, it reversed lasting stress in brain arteries after a mild injury. In mice with brain inflammation, it protected memory and the connections between cells. In a 2023 mouse study of migraine-like headache, SS-31 reduced signs of pain and restored mitochondria in a part of the brainstem that handles head pain. We found no trials in people with migraine or brain injury. In a large trial for other mitochondrial muscle diseases, it did no better than placebo.',
     care: 'The approval is for Barth syndrome, not for brain injury or mitochondrial problems in general, and the company must still confirm the benefit. Reactions where it is injected are the most common side effect. Use it only under a physician\'s care. Products sold for "research use" are not the approved medicine and may be impure.',
+    related: ['headaches'],
     refs: ['41335372', '39940712', '30626699', '30224944', '31266393', '31747905', '28186562', '37271805', '38568491', '35478208', '39243913', '38602181', '37268435'],
   },
   semax: {

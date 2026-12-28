@@ -118,7 +118,7 @@ export function plan(state, ui) {
 // Combined items, such as a peptide stack, open a short list of their parts.
 const learnLink = (itemId) => `#learn/${ITEM_TOPICS[itemId].join('+')}`;
 const topicLink = (id) => `<li><a class="topic" href="#learn/${id}"><span class="tick-title">${esc(TOPICS[id].title)}</span>
-  <span class="detail">${EVIDENCE[TOPICS[id].evidence].label}</span></a></li>`;
+  <span class="detail">${EVIDENCE[TOPICS[id].evidence]?.label ?? 'Why it happens and what may help'}</span></a></li>`;
 
 export function learn(state, ui, path) {
   const ids = (path ?? '').split('+').filter((id) => Object.hasOwn(TOPICS, id));
@@ -127,12 +127,12 @@ export function learn(state, ui, path) {
     return `<p><a href="#learn">All topics</a></p><h1>What's in this one</h1><p class="lead">This combines several things. Each has its own page.</p>
       <ul class="topics">${ids.map(topicLink).join('')}</ul>`;
   }
-  const groups = CATEGORIES.map((c) => {
+  const groups = [{ id: 'symptoms', name: 'Common symptoms' }, ...CATEGORIES].map((c) => {
     const list = Object.keys(TOPICS).filter((id) => TOPICS[id].category === c.id);
     return list.length ? `<section><h2>${c.name}</h2><ul class="topics">${list.map(topicLink).join('')}</ul></section>` : '';
   }).join('');
   return `<h1>Learn</h1>
-    <p class="lead">One page on each recommendation: how it may affect the brain, what studies found after brain injury, and links to the research.</p>
+    <p class="lead">One page on each recommendation and on common symptoms: how the brain is involved, what studies found after brain injury, and links to the research.</p>
     <details class="group" data-open="evidence" ${ui.open.evidence ? 'open' : ''}><summary><h2>How to read the evidence labels</h2></summary>
       <dl>${Object.values(EVIDENCE).map((e) => `<dt>${e.label}</dt><dd>${e.meaning}</dd>`).join('')}</dl></details>
     ${groups}`;
@@ -141,16 +141,18 @@ export function learn(state, ui, path) {
 function topicPage(id) {
   const t = TOPICS[id];
   const e = EVIDENCE[t.evidence];
+  const symptom = t.category === 'symptoms';
   const part = (title, text) => (text ? `<h2>${title}</h2><p>${esc(text)}</p>` : '');
   return `<article class="reading"><p><a href="#learn">All topics</a></p>
     <h1>${esc(t.title)}</h1>
-    <p class="evidence"><strong>${e.label}.</strong> ${e.meaning}</p>
+    ${e ? `<p class="evidence"><strong>${e.label}.</strong> ${e.meaning}</p>` : ''}
     ${part('What it is', t.what)}
     ${part('How it works', t.works)}
     ${part('What it does in the body', t.body)}
-    ${part(t.works ? 'How it could help the brain' : 'How it may affect the brain', t.brain)}
+    ${part(symptom ? 'Why it happens' : t.works ? 'How it could help the brain' : 'How it may affect the brain', t.brain)}
     ${part(t.works ? 'What research has found so far' : 'What studies found after brain injury', t.injury)}
-    ${part('Before you try it', t.care)}
+    ${part(symptom ? 'When to get help' : 'Before you try it', t.care)}
+    ${t.related ? `<h2>Related pages</h2><ul class="topics">${t.related.map(topicLink).join('')}</ul>` : ''}
     <h2>Read the research</h2>
     <ul class="refs">${t.refs.map((pmid) => {
       const [author, year, journal, title] = REFERENCES[pmid];
