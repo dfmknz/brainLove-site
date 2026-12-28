@@ -189,7 +189,8 @@ export function calendar(state, ui) {
   return `<div class="cal-head"><h1>${title}</h1>
       <div class="actions"><button id="prev" data-action="month" data-step="-1" aria-label="Previous month">‹</button>
       <button id="this" data-action="month-today">Today</button>
-      <button id="next" data-action="month" data-step="1" aria-label="Next month">›</button></div></div>
+      <button id="next" data-action="month" data-step="1" aria-label="Next month">›</button>
+      <button id="export" data-action="export">Export</button></div></div>
     <div class="cal">
       <div class="month"><div class="weekdays" aria-hidden="true">${DAY_NAMES.map((d) => `<span>${d}</span>`).join('')}</div>
         <div class="days">${cells}</div></div>
@@ -199,7 +200,44 @@ export function calendar(state, ui) {
         ${items.length ? `<h3>Plan</h3><ul class="ticks">${items.map((i) => tick(state, selected, i, i.time && formatTime(i.time), 'cal')).join('')}</ul>` : ''}
         ${weekly ? `<h3>Any day this week</h3>${weekly}` : ''}
       </section>
+      ${printedAppointments(state, year, month)}
     </div>`;
+}
+
+// Only shown on paper, where nobody can tap a day to see its details.
+function printedAppointments(state, year, month) {
+  const list = state.appointments.filter((a) => a.date.startsWith(dateKey(new Date(year, month, 1)).slice(0, 8)))
+    .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+  return list.length ? `<section class="print-only"><h2>Appointments</h2><ul>${list.map((a) => `<li><strong>${formatDay(a.date)}, ${formatTime(a.time)}${a.end ? ` – ${formatTime(a.end)}` : ''}</strong>
+    ${esc(a.title)}${a.place ? ` (${esc(a.place)})` : ''}</li>`).join('')}</ul></section>` : '';
+}
+
+export function exportDialog(state) {
+  const count = state.appointments.length;
+  const radio = (value, label, detail = '') => `<label class="radio"><input type="radio" name="plan" value="${value}" ${value === 'parts' ? 'checked' : ''}>
+    <span>${label}${detail && `<span class="detail block">${detail}</span>`}</span></label>`;
+  return `<form method="dialog" data-form="export">
+    <h2 id="dialog-title">Export your calendar</h2>
+    <p>Download a file you can open in Google Calendar, Apple Calendar or Outlook.</p>
+    <fieldset><legend>Appointments</legend>
+      <label class="radio"><input type="checkbox" name="appointments" ${count ? 'checked' : 'disabled'}> ${count ? `Include my appointments (${count})` : 'No appointments yet'}</label></fieldset>
+    <fieldset><legend>Daily plan</legend>
+      ${radio('parts', 'One entry for each part of the day', 'Your list is inside each entry. Keeps your calendar tidy.')}
+      ${radio('items', 'A separate entry for everything', 'This can add many entries to each day.')}
+      ${radio('none', 'Leave it out')}
+      <label class="field export-plan">Repeat for <select name="weeks"><option value="4">4 weeks</option><option value="13" selected>3 months</option><option value="52">1 year</option><option value="0">No end date</option></select></label></fieldset>
+    <label class="radio"><input type="checkbox" name="alerts" checked> Add alerts</label>
+    <p class="detail">Google Calendar may ignore these and use its own alert settings.</p>
+    <details class="group"><summary><h3>How to add the file</h3></summary>
+      <dl><dt>Google Calendar</dt><dd>On a computer, open Settings, then Import &amp; export, and choose the file.</dd>
+        <dt>iPhone, iPad or Mac</dt><dd>Open the file and choose Add.</dd>
+        <dt>Outlook</dt><dd>Open the file, or choose Add calendar, then Upload from file.</dd></dl>
+      <p class="detail">Import it into a new, separate calendar if you can. That makes it easy to remove later.</p></details>
+    <p class="detail">The file is a copy, so later changes here won't show up in your other calendar. It can include health details, and anyone who can see that calendar can read them.</p>
+    <p class="error" role="alert"></p>
+    <div class="actions"><button class="primary" value="save">Download file</button><button type="button" data-action="print-month">Print or save as PDF</button>
+      <button type="button" class="quiet" data-action="close-dialog">Cancel</button></div>
+  </form>`;
 }
 
 export function reminders(state) {

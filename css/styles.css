@@ -123,6 +123,12 @@ form:has([value=weekly]:checked) .mode-days, form:has([name=mode][value=days]:ch
 .day-picks :focus-visible + span { outline: 3px solid var(--gold); outline-offset: 2px; }
 .error { color: var(--danger); font-weight: 700; } .error:empty { display: none; }
 
+.print-only { display: none; }
+.block { display: block; }
+.radio:has(:disabled) { color: var(--soft); }
+form:has([name=plan][value=none]:checked) .export-plan { display: none; }
+dialog .group { margin: 1rem 0; } summary h3 { margin: 0; }
+
 @media (max-width: 860px) { .cal { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
   .appt-time { flex-basis: 100%; }
@@ -130,4 +136,18 @@ form:has([value=weekly]:checked) .mode-days, form:has([name=mode][value=days]:ch
   .top { justify-content: center; } nav { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center; } nav { gap: 0; } nav a { padding: .6rem .35rem; font-size: 1rem; white-space: nowrap; }
   .day { min-height: 62px; } .days .count, .more { display: none; }
   .chip { height: .5rem; padding: 0; color: transparent; background: var(--gold); }
+}
+
+/* The Calendar page prints as one month, like the paper planner. */
+@media print {
+  @page { size: landscape; margin: 1cm; }
+  :root { --page: #fff; --surface: #fff; --ink: #000; --soft: #444; --line: #999; --gold-tint: #fff; --tint: #fff; }
+  .top, #reminder, footer, .skip, .actions, .day-panel, dialog { display: none; }
+  main { padding: 0; max-width: none; }
+  .cal { display: block; }
+  .day, .day[aria-pressed=true] { min-height: 2.6cm; box-shadow: none; }
+  .today .num { background: none; color: inherit; width: auto; text-align: left; }
+  .days { border-radius: 0; break-inside: avoid; }
+  .chip { height: auto; padding: 0; color: var(--ink); background: none; white-space: normal; font-weight: 700; } .more { display: block !important; } .days .count { display: none; }
+  .print-only { display: block; margin-top: 1rem; } .print-only li { break-inside: avoid; padding: .2rem 0; }
 }

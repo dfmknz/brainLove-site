@@ -1,5 +1,6 @@
 // Wires the pages together: routing, clicks, forms and reminders.
 import { CATEGORIES, EXAMPLE_PLAN } from './catalog.js';
+import { buildCalendar } from './ics.js';
 import { dateKey, dueNow, fromKey } from './schedule.js';
 import * as store from './store.js';
 import * as views from './views.js';
@@ -106,6 +107,8 @@ const actions = {
     dialog.close();
     commit();
   },
+  export: () => openDialog(views.exportDialog(state)),
+  'print-month': () => { dialog.close(); window.print(); },
   'close-dialog': () => dialog.close(),
   'select-day': ({ date }) => {
     ui.selected = date;
@@ -181,6 +184,17 @@ const forms = {
       delete item.remind;
     }
     commit();
+  },
+  export(form, data) {
+    const file = buildCalendar(state, {
+      appointments: data.has('appointments'), plan: data.get('plan'), weeks: Number(data.get('weeks')), alerts: data.has('alerts'),
+    }, new Date());
+    if (!file) return 'There is nothing to export yet. Choose appointments or your daily plan.';
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([file], { type: 'text/calendar;charset=utf-8' }));
+    link.download = `brainlove-${dateKey(new Date())}.ics`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   },
   appointment(form, data) {
     const entry = Object.fromEntries(['title', 'date', 'time', 'end', 'place'].map((k) => [k, data.get(k).trim()]));
