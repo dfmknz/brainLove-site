@@ -139,8 +139,11 @@ const forms = {
   custom(form, data) {
     const title = data.get('title').trim();
     if (!title) return;
-    store.addItem({ title, category: form.dataset.category, part: 'morning' });
+    const id = store.newId();
+    store.addItem({ id, title, category: form.dataset.category, part: 'morning' });
     commit();
+    // It's saved as a daily morning item already; this lets them choose their own schedule.
+    actions['edit-item']({ id });
   },
   email(form, data) {
     state.settings.email = data.get('email').trim();
@@ -155,16 +158,18 @@ const forms = {
     if (!title) return 'Give it a name.';
     if (!weekly && !days.length) return 'Choose at least one day.';
     item.title = title;
+    item.part = data.get('part');
     if (weekly) {
       item.times = Number(data.get('times'));
+      item.remind = data.has('remind');
       delete item.days;
       delete item.time;
     } else {
       item.days = days;
       if (data.get('time')) item.time = data.get('time');
       else delete item.time;
-      item.part = data.get('part');
       delete item.times;
+      delete item.remind;
     }
     commit();
   },
@@ -214,8 +219,11 @@ document.addEventListener('submit', (e) => {
   if (!forms[form.dataset.form]) return;
   e.preventDefault();
   const problem = forms[form.dataset.form](form, new FormData(form));
-  if (problem) form.querySelector('.error').textContent = problem;
-  else if (dialog.contains(form)) dialog.close();
+  if (problem) {
+    const error = form.querySelector('.error');
+    error.textContent = problem;
+    error.scrollIntoView({ block: 'nearest' });
+  } else if (dialog.contains(form)) dialog.close();
 });
 
 // Remember which groups are open. The toggle event doesn't bubble, so capture it.

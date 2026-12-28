@@ -104,7 +104,7 @@ export function plan(state, ui) {
   }).join('');
 
   return `<h1>My plan</h1>
-    <p class="lead">Tick anything you want in your plan, or write your own. Use Edit to choose the days or the part of the day.</p>
+    <p class="lead">Tick anything you want in your plan, or write your own. Use Edit to set your own schedule.</p>
     ${state.items.length ? '' : `<p><button data-action="add-example">Use the example plan</button></p>`}
     ${sections}
     <section class="chem"><h2>Why these habits help</h2>
@@ -164,14 +164,21 @@ export function reminders(state) {
         : '<p class="detail">Nothing here yet.</p>'}
     </section>`;
   }).join('');
+  const goals = state.items.filter(isWeekly);
+  const partName = Object.fromEntries(PARTS);
   return `<h1>Reminders</h1>
     <p class="lead">You get one reminder for each part of the day, covering everything in it. Use Edit to move something to another part, or to give it its own time.</p>
     ${s.reminders ? '' : '<p class="notice">Reminders are turned off. You can turn them on in <a href="#settings">Settings</a>.</p>'}
     <label class="repeat">If something isn't ticked off, remind me again
       <select id="repeat" data-repeat>${[[2, 'every 2 hours'], [3, 'every 3 hours'], [4, 'every 4 hours'], [0, 'never']].map(([v, t]) =>
         `<option value="${v}" ${v === s.repeatHours ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
-    <p class="detail">Reminders don't repeat from 10 PM on. Goals for any day of the week stay on the Today page and don't send reminders.</p>
-    ${sections}`;
+    <p class="detail">Reminders don't repeat from 10 PM on.</p>
+    ${sections}
+    ${goals.length ? `<section class="slot"><h2>Any day this week</h2>
+      <p class="detail">Use Edit to choose days for these, or to be reminded until you reach the goal.</p>
+      <ul class="picks">${goals.map((i) => `<li><span class="tick-title">${esc(i.title)}
+        <span class="detail">${esc(describe(i, formatTime))}, ${i.remind ? `${partName[i.part].toLowerCase()} reminder` : 'no reminder'}</span></span>
+        <button class="quiet" data-action="edit-item" data-id="${esc(i.id)}" aria-label="Edit ${esc(i.title)}">Edit</button></li>`).join('')}</ul></section>` : ''}`;
 }
 
 export function settings(state, notificationState) {
@@ -218,15 +225,20 @@ export function itemDialog(item) {
     <h2 id="dialog-title">Edit plan item</h2>
     <label class="field">Name<input name="title" value="${esc(item.title)}" maxlength="120" required></label>
     <fieldset><legend>How often</legend>
-      <label class="radio"><input type="radio" name="mode" value="days" ${weekly ? '' : 'checked'}> On set days</label>
+      <label class="radio"><input type="radio" name="mode" value="days" ${weekly ? '' : 'checked'}> On the days I choose</label>
       <div class="mode-days"><div class="day-picks">${DAY_NAMES.map((d, i) => `<label><input type="checkbox" name="days" value="${i}"
-        ${weekly || item.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>
-        <div class="part-picks" role="group" aria-label="Part of the day">${PARTS.map(([id, name]) => `<label class="radio"><input type="radio" name="part" value="${id}"
-          ${(partOf(item) ?? 'morning') === id ? 'checked' : ''}> ${name}</label>`).join('')}</div>
-        <label class="field">Exact time (optional)<input type="time" name="time" value="${esc(item.time)}"></label>
-        <p class="detail">With an exact time, it gets its own reminder. Without one, it's part of the reminder you chose above.</p></div>
+        ${!weekly && item.days.includes(i) ? 'checked' : ''}><span>${d}</span></label>`).join('')}</div>
+        <p class="detail">Alternating two things? Give each one its own days.</p></div>
       <label class="radio"><input type="radio" name="mode" value="weekly" ${weekly ? 'checked' : ''}> A number of times a week, on any days</label>
-      <div class="mode-weekly"><label class="field">Times a week<input type="number" name="times" min="1" max="7" value="${item.times ?? 3}" required></label></div>
+      <div class="mode-weekly"><label class="field">Times a week<input type="number" name="times" min="1" max="7" value="${item.times ?? 3}" required></label>
+        <label class="radio"><input type="checkbox" name="remind" ${item.remind ? 'checked' : ''}> Remind me each day until I reach it</label>
+        <p class="detail">If this alternates with something else, choose days instead, so you aren't reminded of both on the same day.</p></div>
+    </fieldset>
+    <fieldset class="when"><legend>Reminder</legend>
+      <div class="part-picks">${PARTS.map(([id, name]) => `<label class="radio"><input type="radio" name="part" value="${id}"
+        ${(partOf(item) ?? 'morning') === id ? 'checked' : ''}> ${name}</label>`).join('')}</div>
+      <div class="mode-days"><label class="field">Exact time (optional)<input type="time" name="time" value="${esc(item.time)}"></label>
+        <p class="detail">With an exact time, it gets its own reminder. Without one, it's part of the reminder you chose above.</p></div>
     </fieldset>
     <p class="error" role="alert"></p>
     <div class="actions"><button class="primary" value="save">Save</button><button type="button" data-action="close-dialog">Cancel</button>

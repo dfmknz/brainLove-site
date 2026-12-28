@@ -102,13 +102,13 @@ dt { font-weight: 700; } dd { margin: 0; }
 .more, .count { font-size: .85rem; color: var(--soft); } .count { margin-top: auto; }
 .day-panel .primary { margin: .8rem 0; }
 
-dialog { width: min(32rem, calc(100% - 2rem)); padding: 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); }
+dialog { max-height: calc(100dvh - 2rem); overflow: auto; width: min(32rem, calc(100% - 2rem)); padding: 1.5rem; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); }
 dialog::backdrop { background: rgb(20 10 30 / .5); }
 .field { display: block; margin: 1rem 0; } .field input { margin-top: .25rem; }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; } .pair .field { margin: 0; }
 fieldset { border: 0; padding: 0; margin: 1rem 0; } legend { font-weight: 700; padding: 0; }
 .radio { display: flex; align-items: center; gap: .7rem; min-height: 44px; }
-form:has([value=weekly]:checked) .mode-days, form:has([name=mode][value=days]:checked) .mode-weekly { display: none; }
+form:has([value=weekly]:checked) .mode-days, form:has([name=mode][value=days]:checked) .mode-weekly, form:has([value=weekly]:checked):not(:has([name=remind]:checked)) .when { display: none; }
 .day-picks { display: flex; flex-wrap: wrap; gap: .4rem; }
 .day-picks input { position: absolute; opacity: 0; }
 .day-picks span { display: grid; place-items: center; min-width: 48px; min-height: 44px; border: 1px solid var(--soft); border-radius: 8px; cursor: pointer; }

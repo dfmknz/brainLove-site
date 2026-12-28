@@ -105,5 +105,14 @@ export function dueNow(state, now) {
     return count && round(time) >= 0
       ? [{ key: `${today}:${part}:${time}:${round(time)}`, kind: 'part', title: name, count, part }] : [];
   });
-  return [...appointments, ...timed, ...parts];
+  // Weekly goals only remind when asked to, and stop once the week's count is reached.
+  const goalsLeft = weeklyItems(state, today).filter((i) => i.remind
+    && !isDone(state, today, i.id) && weekCount(state, today, i.id) < i.times);
+  const goals = PARTS.flatMap(([part, name]) => {
+    const count = goalsLeft.filter((i) => i.part === part).length;
+    const time = reminderTimes[part];
+    return count && round(time) >= 0
+      ? [{ key: `${today}:week-${part}:${time}:${round(time)}`, kind: 'part', title: `${name} weekly goals`, count }] : [];
+  });
+  return [...appointments, ...timed, ...parts, ...goals];
 }
