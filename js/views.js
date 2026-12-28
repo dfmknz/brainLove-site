@@ -233,7 +233,7 @@ export function exportDialog(state) {
         <dt>iPhone, iPad or Mac</dt><dd>Open the file and choose Add.</dd>
         <dt>Outlook</dt><dd>Open the file, or choose Add calendar, then Upload from file.</dd></dl>
       <p class="detail">Import it into a new, separate calendar if you can. That makes it easy to remove later.</p></details>
-    <p class="detail">The file is a copy, so later changes here won't show up in your other calendar. It can include health details, and anyone who can see that calendar can read them.</p>
+    <p class="detail">The file is a copy, so later changes here won't show up in your other calendar. It can include health details, and anyone who can see that calendar can read them. Printing gives you the month you have open, with its appointments.</p>
     <p class="error" role="alert"></p>
     <div class="actions"><button class="primary" value="save">Download file</button><button type="button" data-action="print-month">Print or save as PDF</button>
       <button type="button" class="quiet" data-action="close-dialog">Cancel</button></div>

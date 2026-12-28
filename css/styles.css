@@ -76,8 +76,8 @@ main > .slot { background: var(--surface); border: 1px solid var(--line); border
 .group[open] { padding-bottom: .8rem; }
 summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-summary h2::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .8rem; border: solid var(--violet); border-width: 0 2px 2px 0; transform: translateY(-.1rem) rotate(-45deg); }
-[open] > summary h2::before { transform: translateY(-.2rem) rotate(45deg); }
+summary :is(h2, h3)::before { content: ""; display: inline-block; width: .5rem; height: .5rem; margin-right: .8rem; border: solid var(--violet); border-width: 0 2px 2px 0; transform: translateY(-.1rem) rotate(-45deg); }
+[open] > summary :is(h2, h3)::before { transform: translateY(-.2rem) rotate(45deg); }
 .why { margin-top: 0; color: var(--soft); }
 .tick { display: grid; grid-template-columns: auto 1fr; column-gap: .9rem; align-items: center; padding: .55rem 0; min-height: 48px; cursor: pointer; flex: 1; }
 .tick .detail { grid-column: 2; }
@@ -125,6 +125,7 @@ form:has([value=weekly]:checked) .mode-days, form:has([name=mode][value=days]:ch
 
 .print-only { display: none; }
 .block { display: block; }
+.radio:has(.block) { padding: .3rem 0; }
 .radio:has(:disabled) { color: var(--soft); }
 form:has([name=plan][value=none]:checked) .export-plan { display: none; }
 dialog .group { margin: 1rem 0; } summary h3 { margin: 0; }
