@@ -37,18 +37,20 @@ function toVersion2(saved) {
   return { ...saved, items, version: 2 };
 }
 
-// Version 3 added Daily habits and softened some names. Anything the person changed stays as it is.
+// Version 3 added Daily habits. Anything the person moved stays where it is.
 const MOVED = {
   morning: 'nature humming no-late-caffeine fruits limit-caffeine other-hand calm-space limit-light-noise'.split(' '),
   afternoon: 'breathing mini-breaks anti-inflammatory protein lean-protein healthy-fats nuts-seeds water-daily urine hydrating-foods no-exhaustion cognitive-breaks connection brain-meals half-gallon'.split(' '),
   evening: 'sleep-schedule sleep-hours avoid-inflammatory no-alcohol vegetables no-coffee no-sugar'.split(' '),
 };
+// Names we have reworded since. Plans keep their own copy, so these are checked on every load.
 const NEW_TITLES = {
   'Enough protein': 'Adequate protein intake',
   'No alcohol': 'Limit or avoid alcohol',
   'Avoid or strictly limit alcohol': 'Limit or avoid alcohol',
   'No coffee': 'Limit or avoid coffee',
   'No refined sugar': 'Limit or avoid refined sugar',
+  'No food or alcohol within 2 hours of going to bed': 'Limit or avoid food and alcohol within 2 hours of going to bed',
   'No caffeine after 12 PM': 'Limit or avoid caffeine after 12 PM',
   'Avoid gluten, dairy, refined sugar, processed foods and MSG': 'Limit or avoid gluten, dairy, refined sugar, processed foods and MSG',
 };
@@ -56,14 +58,15 @@ function toVersion3(saved) {
   const items = (saved.items ?? []).map((item) => ({
     ...item,
     part: !item.time && !item.times && MOVED[item.part]?.includes(item.id) ? 'daily' : item.part,
-    title: item.id.startsWith('own-') ? item.title : NEW_TITLES[item.title] ?? item.title,
   }));
   return { ...saved, items, version: 3 };
 }
 
 export function upgrade(saved) {
   const v2 = saved.version >= 2 ? saved : toVersion2(saved);
-  return v2.version >= 3 ? v2 : toVersion3(v2);
+  const v3 = v2.version >= 3 ? v2 : toVersion3(v2);
+  const items = (v3.items ?? []).map((i) => (i.id.startsWith('own-') ? i : { ...i, title: NEW_TITLES[i.title] ?? i.title }));
+  return { ...v3, items };
 }
 
 function load() {
