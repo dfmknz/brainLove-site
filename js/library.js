@@ -217,7 +217,7 @@ export const TOPICS = {
     refs: ['31198656', '26530335', '26814960'],
   },
   protein: {
-    category: 'nutrition', title: 'Enough protein', evidence: 'people',
+    category: 'nutrition', title: 'Adequate protein intake', evidence: 'people',
     what: 'Protein comes from meat, fish, eggs, dairy, beans, tofu, nuts and seeds. US dietary guidelines suggest 1.2 to 1.6 grams a day for each kilogram you weigh.',
     brain: 'Protein supplies amino acids, which the body uses to repair tissue and make brain chemicals such as dopamine and serotonin. In long-term studies, people who ate more protein, especially from plants, reported less memory trouble. Those studies show a link, not a cause.',
     injury: 'Hospitals give early nutrition with protein after severe brain injury, because the body breaks down muscle quickly. For people living at home after an injury, the best amount has not been studied. Protein also helps maintain muscle when combined with strength training.',

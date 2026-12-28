@@ -47,6 +47,10 @@ function load() {
     const base = fresh();
     // The website no longer offers email, so don't keep an address someone saved earlier.
     const { email, emailReminders, ...settings } = saved.settings ?? {};
+    // Plans keep their own copy of each name, so carry over wording we have changed.
+    for (const item of saved.items ?? []) {
+      if (item.id === 'protein' && item.title === 'Enough protein') item.title = 'Adequate protein intake';
+    }
     return { ...base, ...saved, settings: { ...base.settings, ...settings } };
   } catch {
     // Keep unreadable data aside instead of overwriting it.

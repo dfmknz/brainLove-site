@@ -49,7 +49,7 @@ export const CATEGORIES = [
     prompt: 'Your own nutrition goal',
     items: [
       ['anti-inflammatory', 'Anti-inflammatory diet (Mediterranean, or ketogenic if appropriate)', 'afternoon'],
-      ['protein', 'Enough protein', 'afternoon'],
+      ['protein', 'Adequate protein intake', 'afternoon'],
       ['avoid-inflammatory', 'Avoid gluten, dairy, refined sugar, processed foods and MSG', 'evening'],
       ['no-alcohol', 'Avoid or strictly limit alcohol', 'evening'],
       ['lean-protein', 'Lean proteins (chicken, turkey, lamb, fish, eggs)', 'afternoon'],
@@ -167,7 +167,7 @@ export const EXAMPLE_PLAN = [
   day('nature', 'stress', 'Time in nature', 'morning'),
   day('no-late-caffeine', 'sleep', 'No caffeine after 12 PM', 'morning'),
   day('brain-meals', 'nutrition', 'Brain-supportive meals', 'afternoon'),
-  day('protein', 'nutrition', 'Enough protein', 'afternoon'),
+  day('protein', 'nutrition', 'Adequate protein intake', 'afternoon'),
   day('mini-breaks', 'stress', 'Mini-breaks to avoid overload', 'afternoon'),
   day('meditation', 'stress', 'Meditation (in the chamber if suitable)', 'afternoon'),
   day('breathing', 'stress', 'Box breathing or a calming exercise', 'afternoon'),
